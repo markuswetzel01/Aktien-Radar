@@ -19,7 +19,7 @@ CACHE = ORDNER / "fundamental_cache.json"
 PARAMETER = ORDNER / "screener_parameter.json"
 
 FUND_MAX_ALTER_TAGE = 7   # Fundamentaldaten höchstens so alt, sonst neu laden
-FUND_THREADS = 4          # parallele Abrufe bei Yahoo (höher = schneller, aber Sperrgefahr)
+FUND_THREADS = 2          # parallele Abrufe bei Yahoo (höher = schneller, aber Sperrgefahr)
 
 # Yahoo-Feld -> (eigener Name, Faktor)
 FELDER = {
@@ -50,7 +50,7 @@ def _abruf(ticker):
             d["_stand"] = datetime.now().strftime("%Y-%m-%d")
             return ticker, d
         except Exception:
-            time.sleep(2 + 3 * versuch)
+            time.sleep(5 + 10 * versuch)       # Yahoo bremst bei vielen Abrufen: länger warten
     return ticker, None
 
 
@@ -71,12 +71,10 @@ def fundamentaldaten(tickers):
                 if d:
                     cache[t] = d
                     ok += 1
-                elif t not in cache or cache[t].get("_fehlt"):   # nicht jede Woche erneut versuchen
-                    cache[t] = {"_stand": heute.strftime("%Y-%m-%d"), "_fehlt": True}
         print(f"Fundamentaldaten: {ok} geladen, {len(neu) - ok} nicht verfügbar (alter Stand bleibt, falls vorhanden).")
         CACHE.write_text(json.dumps(cache, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     zeilen = [{"Ticker": t, **{k: v for k, v in cache[t].items() if not k.startswith("_")}}
-              for t in tickers if t in cache and not cache[t].get("_fehlt")]
+              for t in tickers if t in cache and not cache[t].get("_fehlt")]   # Fehlende: nächster Lauf
     return pd.DataFrame(zeilen)
 
 

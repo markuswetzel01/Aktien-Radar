@@ -310,6 +310,21 @@ class _Tabellen(HTMLParser):
             self.text.append(data)
 
 
+BOERSEN = {"brussels": "BR", "amsterdam": "AS", "paris": "PA", "milan": "MI", "madrid": "MC",
+           "lisbon": "LS", "dublin": "IR", "oslo": "OL", "copenhagen": "CO", "stockholm": "ST",
+           "helsinki": "HE", "xetra": "DE", "frankfurt": "DE", "six": "SW", "swiss": "SW", "london": "L"}
+
+
+def _boersen_kuerzel(zelle):
+    """'Euronext Amsterdam: APAM' -> 'APAM.AS'; 'ABI' -> 'ABI'."""
+    text = zelle.split("[")[0].strip()
+    if ":" not in text:
+        return text
+    boerse, kuerzel = [x.strip() for x in text.split(":", 1)]
+    endung = next((e for name, e in BOERSEN.items() if name in boerse.lower()), None)
+    return f"{kuerzel}.{endung}" if endung else kuerzel
+
+
 def _mitglieder(html, minimum):
     """Sucht die Tabelle mit Spalte Symbol/Ticker und liefert (Kürzel, Name)-Paare."""
     p = _Tabellen()
@@ -331,9 +346,8 @@ def _mitglieder(html, minimum):
             continue
         if i_n is None:
             i_n = i_t
-        paare = [(z[i_t], z[i_n]) for z in zeilen[k + 1:] if len(z) > max(i_t, i_n)
-                 and re.fullmatch(r"[A-Z0-9][A-Z0-9.\- ]{0,9}", z[i_t].split("[")[0].strip())]
-        paare = [(t.split("[")[0].strip(), n) for t, n in paare]
+        paare = [(_boersen_kuerzel(z[i_t]), z[i_n]) for z in zeilen[k + 1:] if len(z) > max(i_t, i_n)]
+        paare = [(t, n) for t, n in paare if re.fullmatch(r"[A-Z0-9][A-Z0-9.\- ]{0,9}", t)]
         if len(paare) >= minimum:
             return paare
         gesehen.append(f"{len(zeilen)} Zeilen, Kopf {zeilen[k][:4]}, {len(paare)} Kürzel erkannt")
