@@ -202,6 +202,19 @@ ERSATZ_ENDUNGEN = {"BR": ["AS", "PA"], "AS": ["PA", "BR"], "PA": ["AS", "BR"], "
 KUERZEL_CACHE = ORDNER / "kuerzel_cache.json"
 
 
+def _suchvarianten(name):
+    """'Dürr AG' -> ['Dürr AG', 'Dürr', 'Duerr', 'Durr']: ohne Rechtsform, Umlaute umgeschrieben."""
+    kurz = re.sub(r"\b(AG|SE|KGaA|GmbH|N\.?V\.?|S\.?A\.?|plc|& Co\.?)\b\.?", "", name)
+    kurz = re.sub(r"\s+", " ", kurz.replace("&", " ")).strip(" .,-")
+    erstes = kurz.split(" ")[0] if len(kurz.split(" ")[0]) > 3 else kurz
+    varianten = [name, kurz, erstes]
+    for a, b in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss")):
+        varianten += [v.replace(a, b) for v in (kurz, erstes)]
+    for a, b in (("ä", "a"), ("ö", "o"), ("ü", "u")):
+        varianten += [v.replace(a, b) for v in (kurz, erstes)]
+    return list(dict.fromkeys(v for v in varianten if v))
+
+
 def kuerzel_suchen(namen, endung):
     """Firmenname -> Yahoo-Kürzel an der Börse mit dieser Endung (Ergebnis wird gespeichert)."""
     try:
@@ -211,15 +224,19 @@ def kuerzel_suchen(namen, endung):
     paare, neu = [], 0
     for name in namen:
         schluessel = f"{name}|{endung}"
-        if schluessel not in cache:
+        if not cache.get(schluessel):          # Fehlschläge beim nächsten Lauf erneut versuchen
             treffer = None
             try:
-                quotes = yf.Search(name, max_results=10).quotes
-                aktien = [q for q in quotes if q.get("quoteType") == "EQUITY"]
-                for e in (endung, "F"):
-                    treffer = next((q["symbol"] for q in aktien if q.get("symbol", "").endswith("." + e)), None)
+                for suchwort in _suchvarianten(name):
+                    quotes = yf.Search(suchwort, max_results=10).quotes
+                    aktien = [q for q in quotes if q.get("quoteType") == "EQUITY"]
+                    for e in (endung, "F"):
+                        treffer = next((q["symbol"] for q in aktien if q.get("symbol", "").endswith("." + e)), None)
+                        if treffer:
+                            break
                     if treffer:
                         break
+                    time.sleep(0.4)
                 if treffer and treffer.endswith(".F"):
                     treffer = treffer[:-2] + "." + endung   # Frankfurter Kürzel gilt meist auch auf Xetra
             except Exception as ex:
@@ -568,6 +585,10 @@ def main():
         if t in kurs.columns and kurs[t].dropna().size >= RSL_TAGE:
             continue
         for alt in [a.strip() for a in z["ersatz"] if a.strip()]:
+            if alt in kurs.columns and kurs[alt].dropna().size >= RSL_TAGE:   # schon aus anderem Index geladen
+                liste.at[i, "ticker"] = alt
+                print(f"  {t} nicht verfügbar, nutze Ersatzkürzel {alt}.")
+                break
             k, v = lade([alt])
             if alt in k.columns and k[alt].dropna().size >= RSL_TAGE:
                 kurs = kurs.join(k[[alt]], how="outer")
@@ -576,6 +597,10 @@ def main():
                 liste.at[i, "ticker"] = alt
                 print(f"  {t} nicht verfügbar, nutze Ersatzkürzel {alt}.")
                 break
+    # Ersatzkürzel können doppelt vorkommen (z. B. Ahold aus BEL 20 und AEX): zusammenführen
+    liste["indizes"] = liste.groupby("ticker")["indizes"].transform(
+        lambda s: [sorted({n for ix in s for n in ix}, key=lambda n: rang.get(n, 99))] * len(s))
+    liste = liste.drop_duplicates("ticker").reset_index(drop=True)
     fx = eur_kurse({waehrung_von(t) for t in liste["ticker"]})
     fx = {w: k for w, k in fx.items() if k}
 
