@@ -200,6 +200,7 @@ NUR_NAMEN = {"SDAX"}
 # Wird ein Kürzel nicht gefunden, an diesen Börsen nachsehen (z. B. Ahold: AD.BR -> AD.AS)
 ERSATZ_ENDUNGEN = {"BR": ["AS", "PA"], "AS": ["PA", "BR"], "PA": ["AS", "BR"], "CO": ["ST", "HE"], "ST": ["HE", "CO"]}
 KUERZEL_CACHE = ORDNER / "kuerzel_cache.json"
+KUERZEL_FEST = {"Klöckner & Co SE": "KCO.DE", "MLP": "MLP.DE"}   # findet die Yahoo-Suche nicht
 
 
 def _suchvarianten(name):
@@ -224,6 +225,8 @@ def kuerzel_suchen(namen, endung):
     paare, neu = [], 0
     for name in namen:
         schluessel = f"{name}|{endung}"
+        if name in KUERZEL_FEST:
+            cache[schluessel] = KUERZEL_FEST[name]
         if not cache.get(schluessel):          # Fehlschläge beim nächsten Lauf erneut versuchen
             treffer = None
             try:

@@ -61,7 +61,7 @@ def fundamentaldaten(tickers):
     except Exception:
         cache = {}
     heute = datetime.now()
-    neu = [t for t in tickers if t not in cache or
+    neu = [t for t in tickers if t not in cache or cache[t].get("_fehlt") or
            (heute - datetime.strptime(cache[t].get("_stand", "2000-01-01"), "%Y-%m-%d")).days > FUND_MAX_ALTER_TAGE]
     if neu:
         print(f"Fundamentaldaten: lade {len(neu)} von {len(tickers)} neu (Rest aus Cache) ...")
