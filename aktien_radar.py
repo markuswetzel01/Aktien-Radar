@@ -6,7 +6,8 @@ Aktien-Radar: Relative Stärke nach Levy (RSL) und 4-Wochen-Momentum.
   Momentum = aktueller Schlusskurs / Schlusskurs vor 20 Handelstagen
 
 Liest tickers.csv (ticker,name,region,immer); immer=ja umgeht den Liquiditätsfilter, lädt Kurse von Yahoo Finance und
-schreibt aktien_radar.html (Charts) und aktien_radar.csv (Rangliste).
+schreibt aktien_radar.html (Screener + Charts) und aktien_radar.csv (Rangliste).
+Screener-Parameter: screener_parameter.json; Fundamentaldaten: screener.py.
 """
 import json
 import re
@@ -21,11 +22,17 @@ import pandas as pd
 import plotly.graph_objects as go
 import yfinance as yf
 
+import screener
+
 # ---------------- Einstellungen ----------------
 RSL_TAGE = 130            # Fenster für den Levy-Durchschnitt
 MOMENTUM_TAGE = 20        # 4 Wochen = 20 Handelstage
-MIN_UMSATZ_MIO_EUR = 10   # Liquiditätsfilter: mittlerer Tagesumsatz in Mio. EUR (0 = aus)
-INDIZES_LADEN = ["sp500", "nasdaq100"]  # komplett von Wikipedia ergänzen ([] = nur tickers.csv)
+MIN_UMSATZ_MIO_EUR = 10   # Liquiditätsfilter für die Charts: mittlerer Tagesumsatz in Mio. EUR (0 = aus);
+                          # im Screener per Häkchen "nur liquide" umschaltbar
+INDIZES_LADEN = ["S&P 500", "Nasdaq-100", "DAX", "MDAX", "SDAX", "SMI", "FTSE 100",
+                 "CAC 40", "AEX", "IBEX 35", "FTSE MIB", "OMX Stockholm 30",
+                 "OMX Kopenhagen 25", "BEL 20"]   # komplett von Wikipedia ergänzen ([] = nur tickers.csv)
+FUNDAMENTALDATEN = True   # KGV, KBV, Margen usw. für den Screener laden (erster Lauf dauert länger)
 KEINE_AKTIEN = {"ETFs", "Rohstoffe", "Währungen", "Krypto"}  # eigene Charts, nicht im Welt-Chart, kein Liquiditätsfilter
 SPUR_WOCHEN = 8           # Favoriten zeigen ihren Weg der letzten N Wochen
 ETF_NAMEN_PRUEFEN = True  # zeigt nach dem Lauf, wie Yahoo die ETFs nennt (zur Kontrolle der Kürzel)
@@ -70,6 +77,7 @@ function radarSetzen(f) {
   RADAR_MEM = f;
   try { localStorage.setItem(RADAR_KEY, JSON.stringify(f)); } catch (e) {}
   RADAR_PLOTS.forEach(radarZeichnen); radarLeiste();
+  if (window.screenerNeu) window.screenerNeu();
 }
 function radarUmschalten(t) {
   var f = radarFavs().slice(), i = f.indexOf(t);
@@ -167,10 +175,32 @@ def waehrung_von(ticker):
     return WAEHRUNG.get(ticker.rsplit(".", 1)[1].upper())
 
 
-INDIZES = {  # Name -> (Wikipedia-Seite, Mindestzahl erwarteter Zeilen)
-    "sp500": ("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies", 400),
-    "nasdaq100": ("https://en.wikipedia.org/wiki/Nasdaq-100", 80),
+W = "https://en.wikipedia.org/wiki/"
+INDIZES = {  # Name -> (Wikipedia-Seite, Mindestzahl Aktien, Yahoo-Endung, Region, Cache-Datei)
+    "S&P 500": (W + "List_of_S%26P_500_companies", 400, "", "USA", "sp500"),
+    "Nasdaq-100": (W + "Nasdaq-100", 80, "", "USA", "nasdaq100"),
+    "DAX": (W + "DAX", 35, "DE", "Deutschland", "dax"),
+    "MDAX": (W + "MDAX", 40, "DE", "Deutschland", "mdax"),
+    "SDAX": (W + "SDAX", 50, "DE", "Deutschland", "sdax"),
+    "SMI": (W + "Swiss_Market_Index", 15, "SW", "Europa", "smi"),
+    "FTSE 100": (W + "FTSE_100_Index", 80, "L", "Europa", "ftse100"),
+    "CAC 40": (W + "CAC_40", 30, "PA", "Europa", "cac40"),
+    "AEX": (W + "AEX_index", 18, "AS", "Europa", "aex"),
+    "IBEX 35": (W + "IBEX_35", 25, "MC", "Europa", "ibex35"),
+    "FTSE MIB": (W + "FTSE_MIB", 30, "MI", "Europa", "ftsemib"),
+    "OMX Stockholm 30": (W + "OMX_Stockholm_30", 25, "ST", "Europa", "omxs30"),
+    "OMX Kopenhagen 25": (W + "OMX_Copenhagen_25", 20, "CO", "Europa", "omxc25"),
+    "BEL 20": (W + "BEL_20", 15, "BR", "Europa", "bel20"),
 }
+
+
+def yahoo_kuerzel(t, endung):
+    """Wikipedia-Kürzel -> Yahoo: 'BT.A' + L -> 'BT-A.L', 'ATCO A' + ST -> 'ATCO-A.ST', 'AI.PA' bleibt."""
+    t = t.strip().upper()
+    if "." in t and t.rsplit(".", 1)[1] in WAEHRUNG:
+        return t
+    t = re.sub(r"[.\s]+", "-", t)
+    return f"{t}.{endung}" if endung else t
 
 
 class _Tabellen(HTMLParser):
@@ -212,7 +242,7 @@ def _mitglieder(html, minimum):
     gesehen = []
     for tab in sorted(p.tabellen, key=lambda t: t["id"] != "constituents"):
         zeilen = tab["zeilen"]
-        if len(zeilen) < 20:
+        if len(zeilen) < 15:
             continue
         for k in range(min(3, len(zeilen))):             # Kopfzeile in den ersten Zeilen suchen
             kopf = [c.lower() for c in zeilen[k]]
@@ -227,7 +257,7 @@ def _mitglieder(html, minimum):
         if i_n is None:
             i_n = i_t
         paare = [(z[i_t], z[i_n]) for z in zeilen[k + 1:] if len(z) > max(i_t, i_n)
-                 and re.fullmatch(r"[A-Z][A-Z0-9.\-]{0,6}", z[i_t].split("[")[0].strip())]
+                 and re.fullmatch(r"[A-Z0-9][A-Z0-9.\- ]{0,9}", z[i_t].split("[")[0].strip())]
         paare = [(t.split("[")[0].strip(), n) for t, n in paare]
         if len(paare) >= minimum:
             return paare
@@ -237,14 +267,14 @@ def _mitglieder(html, minimum):
 
 def index_liste(name):
     """Indexmitglieder von Wikipedia; bei Fehler die zuletzt gespeicherte Liste."""
-    url, minimum = INDIZES[name]
-    cache = ORDNER / f"{name}_cache.csv"
+    url, minimum, endung, region, datei = INDIZES[name]
+    cache = ORDNER / f"{datei}_cache.csv"
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Aktien-Radar, privat)"})
         html = urllib.request.urlopen(req, timeout=30).read().decode("utf-8")
         paare = _mitglieder(html, minimum)
-        df = pd.DataFrame({"ticker": [t.replace(".", "-") for t, _ in paare],
-                           "name": [n for _, n in paare], "region": "USA"})
+        df = pd.DataFrame({"ticker": [yahoo_kuerzel(t, endung) for t, _ in paare],
+                           "name": [n for _, n in paare], "region": region})
         df.to_csv(cache, index=False, encoding="utf-8-sig")
         print(f"{name}: {len(df)} Aktien von Wikipedia geladen.")
         return df
@@ -326,9 +356,10 @@ def berechne(liste, kurs, vol, fx):
             u = (kurs[t] * vol[t]).dropna().iloc[-20:]
             if len(u):
                 umsatz = float(u.median()) / fx[w] / 1e6
-        if MIN_UMSATZ_MIO_EUR and not z["immer"] and umsatz is not None and umsatz < MIN_UMSATZ_MIO_EUR:
-            fehler.append((t, f"zu illiquide ({umsatz:.1f} Mio. EUR/Tag)"))
-            continue
+        liquide = not (MIN_UMSATZ_MIO_EUR and not z["immer"] and umsatz is not None
+                       and umsatz < MIN_UMSATZ_MIO_EUR)
+        a200 = (letzter / float(k.iloc[-200:].mean()) - 1) * 100 if len(k) >= 200 else None
+        h52 = (letzter / float(k.iloc[-250:].max()) - 1) * 100
 
         if rsl >= 1 and mom >= 1:
             q = "Aufwärtstrend"
@@ -345,10 +376,13 @@ def berechne(liste, kurs, vol, fx):
                 spur.append([round(float(kk.iloc[-1] / kk.iloc[-RSL_TAGE:].mean()), 4),
                              round(float(kk.iloc[-1] / kk.iloc[-1 - MOMENTUM_TAGE]), 4)])
         spuren[t] = spur
-        zeilen.append({"Ticker": t, "Name": z["name"], "Region": z["region"],
+        zeilen.append({"Ticker": t, "Name": z["name"], "Region": z["region"], "Indizes": z["indizes"],
                        "RSL": round(rsl, 4), "Momentum": round(mom, 4),
                        "Quadrant": q, "Kurs": round(letzter, 2),
                        "Umsatz_Mio_EUR": None if umsatz is None else round(umsatz, 1),
+                       "Liquide": liquide,
+                       "Abstand_200T": None if a200 is None else round(a200, 2),
+                       "Abstand_52W_Hoch": round(h52, 2),
                        "Stand": k.index[-1].strftime("%d.%m.%Y")})
     df = pd.DataFrame(zeilen)
     if len(df):
@@ -440,8 +474,11 @@ def main():
         sys.exit("tickers.csv fehlt im Ordner des Skripts.")
     liste = pd.read_csv(pfad, dtype=str, encoding="utf-8-sig").dropna(subset=["ticker"])
     liste["ticker"] = liste["ticker"].str.strip()
+    liste["index"] = "Eigene Liste"
     for name in INDIZES_LADEN:
-        liste = pd.concat([liste, index_liste(name)], ignore_index=True)
+        teil = index_liste(name)
+        teil["index"] = name
+        liste = pd.concat([liste, teil], ignore_index=True)
     if "immer" not in liste.columns:
         liste["immer"] = ""
     liste["immer"] = liste["immer"].fillna("").str.strip().str.lower().eq("ja")
@@ -451,7 +488,10 @@ def main():
     # "ROG.SW|RO.SW" = Ersatzkürzel, falls Yahoo das erste nicht kennt
     liste["ersatz"] = liste["ticker"].str.split("|").str[1:]
     liste["ticker"] = liste["ticker"].str.split("|").str[0].str.strip()
+    rang = {n: i for i, n in enumerate(INDIZES_LADEN + ["Eigene Liste"])}
+    mitglied = liste.groupby("ticker")["index"].agg(lambda s: sorted(set(s), key=lambda n: rang.get(n, 99)))
     liste = liste.drop_duplicates("ticker").reset_index(drop=True)
+    liste["indizes"] = liste["ticker"].map(mitglied)
 
     print(f"Lade Kurse für {len(liste)} Aktien ...")
     kurs, vol = lade(list(liste["ticker"]))
@@ -477,28 +517,58 @@ def main():
     if df.empty:
         sys.exit("Keine Aktie hat die Kriterien erfüllt.")
 
-    df.to_csv(ORDNER / "aktien_radar.csv", index=False, sep=";", decimal=",", encoding="utf-8-sig")
+    ist_aktie = ~df["Region"].isin(KEINE_AKTIEN)
+    if FUNDAMENTALDATEN and ist_aktie.any():
+        fund = screener.fundamentaldaten(list(df.loc[ist_aktie, "Ticker"]))
+        if len(fund):
+            df = df.merge(fund, on="Ticker", how="left")
+    for _, spalte, _, _ in screener.SPALTEN:
+        if spalte not in df.columns and spalte != "Marktkap_Mrd_EUR":
+            df[spalte] = None
+    if "Aktien_Anzahl" not in df.columns:
+        df["Aktien_Anzahl"] = None
+    mk = []
+    for _, z in df.iterrows():
+        w, n = waehrung_von(z["Ticker"]), z["Aktien_Anzahl"]
+        mk.append(round(float(n) * z["Kurs"] / fx[w] / 1e9, 2)
+                  if w in fx and pd.notna(n) and n else None)
+    df["Marktkap_Mrd_EUR"] = mk
 
-    aktien = df[~df["Region"].isin(KEINE_AKTIEN)]
+    aus = df.drop(columns=["Aktien_Anzahl"]).copy()
+    aus["Indizes"] = aus["Indizes"].apply(", ".join)
+    aus.to_csv(ORDNER / "aktien_radar.csv", index=False, sep=";", decimal=",", encoding="utf-8-sig")
+
+    sichtbar = df[df["Liquide"] | ~ist_aktie]          # Charts: nur liquide Aktien
+    aktien = sichtbar[~sichtbar["Region"].isin(KEINE_AKTIEN)]
     teile = [chart(aktien, "Aktien weltweit")] if len(aktien) else []
-    for region in sorted(df["Region"].unique(), key=lambda r: (r in KEINE_AKTIEN, r)):
-        teil = df[df["Region"] == region]
-        if len(teil) >= 3 and len(teil) < len(df):
+    for region in sorted(sichtbar["Region"].unique(), key=lambda r: (r in KEINE_AKTIEN, r)):
+        teil = sichtbar[sichtbar["Region"] == region]
+        if len(teil) >= 3 and len(teil) < len(sichtbar):
             teile.append(chart(teil, region))
+
+    screener_df = df[ist_aktie]
+    vorhanden = {n for ix in screener_df["Indizes"] for n in ix}
+    screener_teil = screener.screener_html(
+        screener_df, [n for n in INDIZES_LADEN + ["Eigene Liste"] if n in vorhanden])
+    n_illiquide = int((~df["Liquide"] & ist_aktie).sum())
 
     stand = datetime.now().strftime("%d.%m.%Y %H:%M")
     html = ["<!DOCTYPE html><html lang='de'><head><meta charset='utf-8'>",
             "<title>Aktien-Radar</title></head>",
             "<body style='font-family:Arial,sans-serif;max-width:1180px;margin:20px auto'>",
             "<h1>Aktien-Radar: RSL nach Levy und 4-Wochen-Momentum</h1>",
+            "<p><a href='#screener'>Screener</a> · <a href='#charts'>Charts</a> · "
+            "<a href='aktien_radar.csv'>Rangliste als CSV</a></p>",
             f"<p>Erstellt {stand} · {len(df)} Werte · Quelle: Yahoo Finance, eigene Berechnung · "
             "Keine Anlageberatung.<br>"
-            f"Favoriten zeigen als Linie ihren Weg der letzten {SPUR_WOCHEN} Wochen; die Liste gilt pro Gerät.</p>",
+            f"Favoriten zeigen als Linie ihren Weg der letzten {SPUR_WOCHEN} Wochen; die Liste gilt pro Gerät.<br>"
+            f"Charts zeigen nur liquide Aktien (ab {MIN_UMSATZ_MIO_EUR} Mio. EUR Tagesumsatz); "
+            f"{n_illiquide} weniger liquide stehen nur im Screener.</p>",
             "<script>var RADAR_URL = %s; var RADAR_NAMEN = %s; var RADAR_HIST = %s;</script>" % (
                 json.dumps(AKTIEN_URL),
                 json.dumps(dict(zip(df["Ticker"], df["Name"])), ensure_ascii=False),
                 json.dumps({t: spuren.get(t, []) for t in df["Ticker"]}, separators=(",", ":"))),
-            SEITEN_JS]
+            SEITEN_JS, screener_teil, "<h2 id='charts'>Charts</h2>"]
     for i, f in enumerate(teile):
         html.append(f.to_html(full_html=False, include_plotlyjs=(i == 0), post_script=KLICK_JS))
     if fehler:

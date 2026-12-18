@@ -3,3 +3,6 @@ aktien_radar.csv
 sp500_cache.csv
 __pycache__/
 site/
+fundamental_cache.json
+*_cache.csv
+!nasdaq100_cache.csv

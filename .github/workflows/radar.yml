@@ -19,6 +19,7 @@ concurrency:
 jobs:
   radar:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -29,8 +30,24 @@ jobs:
           python-version: "3.13"
       - name: Pakete installieren
         run: pip install -r requirements.txt
+      - name: Fundamentaldaten-Cache holen
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            fundamental_cache.json
+            *_cache.csv
+          key: fundamental-${{ github.run_id }}
+          restore-keys: fundamental-
       - name: Radar berechnen
         run: python aktien_radar.py
+      - name: Fundamentaldaten-Cache sichern
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            fundamental_cache.json
+            *_cache.csv
+          key: fundamental-${{ github.run_id }}
       - name: Seite zusammenstellen
         run: |
           mkdir site

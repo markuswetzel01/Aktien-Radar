@@ -1,0 +1,23 @@
+{
+  "_hinweis": "Vorlagen für den Screener. Schlüssel: rsl, mom, a200, h52, mk, u, kgv, fkgv, kbv, kuv, div, roe, marge, de, gw, uw. Prozentwerte als Zahl (15 = 15 %). indizes leer = alle.",
+  "standard": "Momentum-Leader",
+  "vorlagen": {
+    "Alle": {"indizes": [], "filter": {}, "liquide": false},
+    "Momentum-Leader": {
+      "indizes": [], "liquide": true,
+      "filter": {"rsl": {"min": 1.05}, "mom": {"min": 1.0}, "a200": {"min": 0}, "h52": {"min": -10}}
+    },
+    "Qualität fair bewertet": {
+      "indizes": [], "liquide": true, "luecken": true,
+      "filter": {"roe": {"min": 15}, "marge": {"min": 10}, "de": {"max": 100}, "kgv": {"min": 0, "max": 25}, "rsl": {"min": 1.0}}
+    },
+    "Dividende solide": {
+      "indizes": [], "liquide": true, "luecken": true,
+      "filter": {"div": {"min": 3}, "kgv": {"min": 0, "max": 20}, "marge": {"min": 5}, "rsl": {"min": 0.95}}
+    },
+    "Wachstum mit Trend": {
+      "indizes": [], "liquide": true, "luecken": true,
+      "filter": {"uw": {"min": 10}, "gw": {"min": 10}, "rsl": {"min": 1.0}, "a200": {"min": 0}}
+    }
+  }
+}
