@@ -36,6 +36,7 @@ jobs:
           path: |
             fundamental_cache.json
             *_cache.csv
+            kuerzel_cache.json
           key: fundamental-${{ github.run_id }}
           restore-keys: fundamental-
       - name: Radar berechnen
@@ -47,6 +48,7 @@ jobs:
           path: |
             fundamental_cache.json
             *_cache.csv
+            kuerzel_cache.json
           key: fundamental-${{ github.run_id }}
       - name: Seite zusammenstellen
         run: |

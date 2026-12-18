@@ -12,6 +12,7 @@ Screener-Parameter: screener_parameter.json; Fundamentaldaten: screener.py.
 import json
 import re
 import sys
+import time
 import urllib.request
 from html.parser import HTMLParser
 from datetime import datetime
@@ -178,7 +179,7 @@ def waehrung_von(ticker):
 W = "https://en.wikipedia.org/wiki/"
 INDIZES = {  # Name -> (Wikipedia-Seite, Mindestzahl Aktien, Yahoo-Endung, Region, Cache-Datei)
     "S&P 500": (W + "List_of_S%26P_500_companies", 400, "", "USA", "sp500"),
-    "Nasdaq-100": (W + "Nasdaq-100", 80, "", "USA", "nasdaq100"),
+    "Nasdaq-100": (W + "List_of_NASDAQ-100_companies", 80, "", "USA", "nasdaq100"),
     "DAX": (W + "DAX", 35, "DE", "Deutschland", "dax"),
     "MDAX": (W + "MDAX", 40, "DE", "Deutschland", "mdax"),
     "SDAX": (W + "SDAX", 50, "DE", "Deutschland", "sdax"),
@@ -192,6 +193,63 @@ INDIZES = {  # Name -> (Wikipedia-Seite, Mindestzahl Aktien, Yahoo-Endung, Regio
     "OMX Kopenhagen 25": (W + "OMX_Copenhagen_25", 20, "CO", "Europa", "omxc25"),
     "BEL 20": (W + "BEL_20", 15, "BR", "Europa", "bel20"),
 }
+
+
+# Indizes ohne Kürzelspalte bei Wikipedia: Kürzel per Yahoo-Suche über den Firmennamen
+NUR_NAMEN = {"SDAX"}
+# Wird ein Kürzel nicht gefunden, an diesen Börsen nachsehen (z. B. Ahold: AD.BR -> AD.AS)
+ERSATZ_ENDUNGEN = {"BR": ["AS", "PA"], "AS": ["PA", "BR"], "PA": ["AS", "BR"], "CO": ["ST", "HE"], "ST": ["HE", "CO"]}
+KUERZEL_CACHE = ORDNER / "kuerzel_cache.json"
+
+
+def kuerzel_suchen(namen, endung):
+    """Firmenname -> Yahoo-Kürzel an der Börse mit dieser Endung (Ergebnis wird gespeichert)."""
+    try:
+        cache = json.loads(KUERZEL_CACHE.read_text(encoding="utf-8"))
+    except Exception:
+        cache = {}
+    paare, neu = [], 0
+    for name in namen:
+        schluessel = f"{name}|{endung}"
+        if schluessel not in cache:
+            treffer = None
+            try:
+                quotes = yf.Search(name, max_results=10).quotes
+                aktien = [q for q in quotes if q.get("quoteType") == "EQUITY"]
+                for e in (endung, "F"):
+                    treffer = next((q["symbol"] for q in aktien if q.get("symbol", "").endswith("." + e)), None)
+                    if treffer:
+                        break
+                if treffer and treffer.endswith(".F"):
+                    treffer = treffer[:-2] + "." + endung   # Frankfurter Kürzel gilt meist auch auf Xetra
+            except Exception as ex:
+                print(f"  Suche nach {name} fehlgeschlagen ({ex})")
+                continue
+            cache[schluessel] = treffer
+            neu += 1
+            time.sleep(0.4)
+        if cache[schluessel]:
+            paare.append((cache[schluessel], name))
+        else:
+            print(f"  kein Kürzel gefunden für {name}")
+    if neu:
+        KUERZEL_CACHE.write_text(json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")
+    return paare
+
+
+def _namen(html, minimum):
+    """Namensspalte der größten passenden Tabelle (für Indizes ohne Kürzel)."""
+    p = _Tabellen()
+    p.feed(html)
+    for tab in sorted(p.tabellen, key=lambda t: -len(t["zeilen"])):
+        z = tab["zeilen"]
+        if len(z) <= minimum:
+            continue
+        kopf = [c.lower() for c in z[0]]
+        i = next((i for i, c in enumerate(kopf) if c in ("name", "company", "unternehmen")), None)
+        if i is not None:
+            return [re.sub(r"\[.*?\]", "", r[i]).strip() for r in z[1:] if len(r) > i and r[i].strip()]
+    raise ValueError("keine Tabelle mit Namensspalte gefunden")
 
 
 def yahoo_kuerzel(t, endung):
@@ -272,8 +330,16 @@ def index_liste(name):
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Aktien-Radar, privat)"})
         html = urllib.request.urlopen(req, timeout=30).read().decode("utf-8")
-        paare = _mitglieder(html, minimum)
-        df = pd.DataFrame({"ticker": [yahoo_kuerzel(t, endung) for t, _ in paare],
+        if name in NUR_NAMEN:
+            paare = kuerzel_suchen(_namen(html, minimum), endung)
+            if len(paare) < minimum:
+                raise ValueError(f"nur {len(paare)} Kürzel über die Namenssuche gefunden")
+        else:
+            paare = _mitglieder(html, minimum)
+        kuerzel = [yahoo_kuerzel(t, endung) for t, _ in paare]
+        kuerzel = ["|".join([k] + [k.rsplit(".", 1)[0] + "." + e for e in ERSATZ_ENDUNGEN.get(endung, [])])
+                   for k in kuerzel]
+        df = pd.DataFrame({"ticker": kuerzel,
                            "name": [n for _, n in paare], "region": region})
         df.to_csv(cache, index=False, encoding="utf-8-sig")
         print(f"{name}: {len(df)} Aktien von Wikipedia geladen.")
