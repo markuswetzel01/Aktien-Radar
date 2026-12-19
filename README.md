@@ -21,3 +21,15 @@ sowie die eigene `tickers.csv`.
 - Vorlagen für alle Geräte: `screener_parameter.json` (wird beim nächsten Lauf übernommen).
 - Indizes an- oder abschalten: `INDIZES_LADEN` in `aktien_radar.py`.
 - Fundamentaldaten (Yahoo) werden 7 Tage zwischengespeichert; der erste Lauf dauert länger.
+
+## Eigene ETFs im ETF-Screener
+
+Datei `etf_eigene.csv` auf GitHub öffnen, Stift-Symbol, eine Zeile je ETF ergänzen, „Commit changes“.
+Nötig ist nur die ISIN; Thema, Name, TER (in %) und Fondsgröße (Mio. €) sind optional:
+
+    isin,thema,name,ter,groesse_mio
+    IE0002Y8CX98,Verteidigung,WisdomTree Europe Defence UCITS ETF EUR Unhedged Acc,0.40,4347
+    IE00BK5BQT80,,,,
+
+Das Xetra-Kürzel wird automatisch gesucht. Eigene ETFs stehen im Screener unter „Eigene ETFs“
+und, falls angegeben, zusätzlich in ihrem Thema. Die Seite wird nach dem Speichern neu gebaut (5–10 Minuten).

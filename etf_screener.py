@@ -9,6 +9,8 @@ import screener
 
 ORDNER = Path(__file__).resolve().parent
 LISTE = ORDNER / "etf_liste.csv"
+EIGENE = ORDNER / "etf_eigene.csv"   # eigene ETFs: nur ISIN nötig, Rest optional
+EIGENE_THEMA = "Eigene ETFs"
 
 SPALTEN = [
     ("rsl", "RSL", "RSL", 3), ("mom", "Momentum", "Momentum 4W", 3),
@@ -43,12 +45,52 @@ def _rendite(k, **versatz):
     return (float(k.iloc[-1]) / float(start.iloc[-1]) - 1) * 100
 
 
+def eigene_dazu(liste):
+    """etf_eigene.csv einlesen: Xetra-Kürzel zur ISIN suchen, Thema 'Eigene ETFs' ergänzen."""
+    if not EIGENE.exists():
+        return liste
+    eigene = pd.read_csv(EIGENE, dtype=str).fillna("")
+    eigene = eigene[eigene["isin"].str.strip() != ""]
+    if eigene.empty:
+        return liste
+    from etf_recherche import xetra_kuerzel, xetra_liste
+    xetra, neu = xetra_liste(), []
+    for _, e in eigene.iterrows():
+        isin = e["isin"].strip().upper()
+        thema = e.get("thema", "").strip()
+        treffer = liste.index[liste["isin"] == isin]
+        if len(treffer):   # steht schon in der Liste: nur als eigenen ETF markieren
+            for i in treffer:
+                liste.at[i, "themen"] = list(dict.fromkeys(liste.at[i, "themen"] + [EIGENE_THEMA]))
+            continue
+        ticker = xetra[isin] + ".DE" if isin in xetra else xetra_kuerzel(isin)
+        if not ticker:
+            print(f"Eigener ETF {isin}: kein Xetra-Kürzel gefunden, übersprungen.")
+            continue
+        name = e.get("name", "").strip()
+        if not name:
+            try:
+                info = yf.Ticker(ticker).info or {}
+                name = info.get("longName") or info.get("shortName") or ticker
+            except Exception:
+                name = ticker
+        neu.append({"bereich": "Eigene", "thema": thema or EIGENE_THEMA, "isin": isin, "ticker": ticker,
+                    "name": name, "ter": pd.to_numeric(e.get("ter", ""), errors="coerce"),
+                    "groesse_mio": pd.to_numeric(e.get("groesse_mio", ""), errors="coerce"),
+                    "ausschuettung": "", "replikation": "",
+                    "themen": [EIGENE_THEMA] + ([thema] if thema else [])})
+    print(f"Eigene ETFs: {len(eigene)} in etf_eigene.csv, {len(neu)} neu hinzugefügt.")
+    return pd.concat([liste, pd.DataFrame(neu)], ignore_index=True) if neu else liste
+
+
 def etf_html(rsl_tage=130, momentum_tage=20):
     if not LISTE.exists():
         print("ETF-Screener: etf_liste.csv fehlt (Recherche noch nicht gelaufen).")
         return ""
     liste = pd.read_csv(LISTE, dtype={"ticker": str, "isin": str})
     liste = liste[liste["ticker"].notna()]
+    liste["themen"] = liste["thema"].apply(lambda t: [t])
+    liste = eigene_dazu(liste)
     tickers = sorted(liste["ticker"].unique())
     daten = yf.download(tickers, period="4y", interval="1d", auto_adjust=True,
                         progress=False, threads=True, group_by="column")
@@ -70,7 +112,7 @@ def etf_html(rsl_tage=130, momentum_tage=20):
         info = ", ".join(x for x in [str(z.get("ausschuettung") or ""), rep] if x and x != "nan")
         zeilen.append({
             "Ticker": t, "Name": z["name"], "Region": z["bereich"], "Sektor": info,
-            "Indizes": [z["thema"]], "Quadrant": q, "Liquide": True,
+            "Indizes": z["themen"], "Quadrant": q, "Liquide": True,
             "RSL": rsl, "Momentum": mom,
             "Abstand_200T": (letzter / float(k.iloc[-200:].mean()) - 1) * 100 if len(k) >= 200 else None,
             "Abstand_52W_Hoch": (letzter / float(k.iloc[-250:].max()) - 1) * 100,
@@ -82,7 +124,9 @@ def etf_html(rsl_tage=130, momentum_tage=20):
     if not zeilen:
         return ""
     df = pd.DataFrame(zeilen)
-    themen = list(dict.fromkeys(liste["thema"]))   # Reihenfolge wie in der Recherche
+    themen = list(dict.fromkeys(n for ts in liste["themen"] for n in ts if n != EIGENE_THEMA))
+    if any(EIGENE_THEMA in ts for ts in liste["themen"]):
+        themen = [EIGENE_THEMA] + themen
     return screener.screener_html(
         df, themen, spalten=SPALTEN, parameter=PARAMETER, p="etf", titel="ETF-Screener",
         anker="etf-screener", legende="Themen", ixkopf="Thema", textkopf="Ausschüttung, Replikation",
