@@ -164,36 +164,34 @@ function radarInit(gd) {
   leiste.onclick = function (e) { var z = e.target.getAttribute('data-z'); if (z) radarZoom(gd, z); };
   gd.parentNode.insertBefore(leiste, gd);
   gd._zoomLeiste = leiste;
-  gd._textOrig = []; gd._posOrig = [];
-  for (var k = 0; k < gd._basis; k++) {
-    gd._textOrig.push((gd.data[k].text || []).slice());
-    var tp = gd.data[k].textposition; gd._posOrig.push(Array.isArray(tp) ? tp.slice() : tp);
-  }
-  gd.on('plotly_relayout', function () { radarBeschriften(gd); });
+  gd.on('plotly_relayout', function () {       // erst nach dem Neuzeichnen beschriften, sonst verwirft Plotly die Texte
+    clearTimeout(gd._beschriftTimer); gd._beschriftTimer = setTimeout(function () { radarBeschriften(gd); }, 60);
+  });
   RADAR_PLOTS.push(gd); radarZeichnen(gd);
 }
 function radarBeschriften(gd) {
-  if (!gd._textOrig || !gd._xb) return;
+  if (!gd._xb) return;
   var fl = gd._fullLayout, xa = fl.xaxis, ya = fl.yaxis, k, i;
+  var alt = []; gd.data.forEach(function (tr, j) { if (tr.name === '_beschriftung') alt.push(j); });
+  if (alt.length) Plotly.deleteTraces(gd, alt);
   var idx = []; for (k = 0; k < gd._basis; k++) idx.push(k);
   var gezoomt = (xa.range[1] - xa.range[0]) < (gd._xb[1] - gd._xb[0]) * 0.999 ||
                 (ya.range[1] - ya.range[0]) < (gd._yb[1] - gd._yb[0]) * 0.999;
   if (!gezoomt) {
-    if (gd._beschriftet) { gd._beschriftet = false; Plotly.restyle(gd, { text: gd._textOrig, textposition: gd._posOrig }, idx); }
+    if (gd._beschriftet) { gd._beschriftet = false; Plotly.restyle(gd, { mode: 'markers+text' }, idx); }
     return;
   }
-  var pw = fl._size.w, ph = fl._size.h, pkte = [];
+  var pw = fl._size.w, ph = fl._size.h, sicht = [];
   for (k = 0; k < gd._basis; k++) {
     var voll = (gd._fullData && gd._fullData[k]) || gd.data[k], cd = gd.data[k].customdata || [];
     for (i = 0; i < cd.length; i++) {
-      var x = xa.l2p(Number(voll.x[i])), y = ya.l2p(Number(voll.y[i]));
-      if (isFinite(x) && isFinite(y)) pkte.push({ k: k, i: i, x: x, y: y, n: String(cd[i][0]), drin: x >= 0 && x <= pw && y >= 0 && y <= ph });
+      var vx = Number(voll.x[i]), vy = Number(voll.y[i]), x = xa.l2p(vx), y = ya.l2p(vy);
+      if (isFinite(x) && isFinite(y) && x >= 0 && x <= pw && y >= 0 && y <= ph) sicht.push({ x: x, y: y, vx: vx, vy: vy, n: String(cd[i][0]) });
     }
   }
-  var sicht = pkte.filter(function (p) { return p.drin; }), mx = pw / 2, my = ph / 2;
+  var mx = pw / 2, my = ph / 2;
   sicht.sort(function (a, b) { return Math.hypot((b.x - mx) / pw, (b.y - my) / ph) - Math.hypot((a.x - mx) / pw, (a.y - my) / ph); });
-  var belegt = [], text = [], pos = [];
-  for (k = 0; k < gd._basis; k++) { text.push(gd._textOrig[k].map(function () { return ''; })); pos.push(gd._textOrig[k].map(function () { return 'middle right'; })); }
+  var belegt = [], lx_ = [], ly_ = [], lt = [], lp = [];
   sicht.forEach(function (p) {
     var b = p.n.length * 6.4 + 6, h = 15;
     var kand = [['middle right', p.x + 7, p.y - h / 2], ['middle left', p.x - 7 - b, p.y - h / 2],
@@ -202,16 +200,17 @@ function radarBeschriften(gd) {
       var lx = kand[c][1], ly = kand[c][2], frei = !(lx < 0 || ly < 0 || lx + b > pw || ly + h > ph);
       for (var j = 0; frei && j < sicht.length; j++) {
         var q = sicht[j]; if (q === p) continue;
-        if (q.x > lx - 5 && q.x < lx + b + 5 && q.y > ly - 5 && q.y < ly + h + 5) frei = false;
+        if (q.x > lx - 4 && q.x < lx + b + 4 && q.y > ly - 4 && q.y < ly + h + 4) frei = false;
       }
       for (j = 0; frei && j < belegt.length; j++) {
         var e = belegt[j]; if (lx < e[0] + e[2] && e[0] < lx + b && ly < e[1] + e[3] && e[1] < ly + h) frei = false;
       }
-      if (frei) { belegt.push([lx, ly, b, h]); text[p.k][p.i] = p.n; pos[p.k][p.i] = kand[c][0]; break; }
+      if (frei) { belegt.push([lx, ly, b, h]); lx_.push(p.vx); ly_.push(p.vy); lt.push(p.n); lp.push(kand[c][0]); break; }
     }
   });
-  gd._beschriftet = true;
-  Plotly.restyle(gd, { text: text, textposition: pos }, idx);
+  if (!gd._beschriftet) { gd._beschriftet = true; Plotly.restyle(gd, { mode: 'markers' }, idx); }
+  Plotly.addTraces(gd, { x: lx_, y: ly_, text: lt, textposition: lp, mode: 'markers+text', name: '_beschriftung',
+    marker: { size: 8, opacity: 0 }, textfont: { size: 11 }, cliponaxis: false, hoverinfo: 'skip', showlegend: false });
 }
 function radarZoom(gd, wie) {
   var bx = gd._xb, by = gd._yb, xa = gd._fullLayout.xaxis.range, ya = gd._fullLayout.yaxis.range;
@@ -232,8 +231,11 @@ function radarZeichnen(gd) {
     var xs = h.map(function (q) { return q[0]; }), ys = h.map(function (q) { return q[1]; });
     xs.forEach(function (v) { xr[0] = Math.min(xr[0], v - 0.01); xr[1] = Math.max(xr[1], v + 0.03); });
     ys.forEach(function (v) { yr[0] = Math.min(yr[0], v - 0.01); yr[1] = Math.max(yr[1], v + 0.01); });
+    var wann = xs.map(function (v, i) { var w = xs.length - 1 - i; return w === 0 ? 'heute' : (w === 1 ? 'vor 1 Woche' : 'vor ' + w + ' Wochen'); });
     neu.push({ x: xs, y: ys, mode: 'lines+markers', line: { color: '#111', width: 2.5 },
-               marker: { size: 6, color: '#111' }, hoverinfo: 'skip', showlegend: false });
+               marker: { size: 6, color: '#111' }, text: wann, customdata: xs.map(function () { return [p.name, t]; }),
+               hovertemplate: '<b>' + p.name + '</b> (%{text})<br>RSL %{x:.3f}<br>Momentum %{y:.3f}<extra></extra>',
+               showlegend: false });
     neu.push({ x: [p.x], y: [p.y], mode: 'markers+text', text: ['<b>' + p.name + '</b>'], textposition: 'top center',
                textfont: { size: 12, color: '#000' }, cliponaxis: false,
                marker: { symbol: 'star', size: 20, color: '#f1c40f', line: { color: '#000', width: 1.5 } },
