@@ -1,26 +1,43 @@
 """ISINs für Aktien ohne Xetra-Eintrag (USA, übriges Europa).
 
-Quelle: yfinance (Ticker.isin). ISINs ändern sich praktisch nie, darum dauerhaft
-in isin_cache.json; Fehlversuche werden nach FEHL_WARTE_TAGE erneut versucht.
-Jede ISIN wird über die Prüfziffer geprüft, damit keine falschen Treffer auf die Seite kommen.
+Quelle: Wikidata (Börsenzulassung mit Tickersymbol + ISIN), eine Abfrage je Lauf.
+Bei Ausfall wird der letzte Stand aus wikidata_isin.json genutzt.
+Hat ein Ticker an seiner Börse mehrere ISINs (z. B. Aktiengattungen), bleibt er ohne ISIN
+(Link sucht dann nach dem Namen) — lieber kein Link als ein falscher.
+Jede ISIN wird zusätzlich über die Prüfziffer geprüft.
 """
 import json
-import time
-from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+import re
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
-CACHE = Path(__file__).resolve().parent / "isin_cache.json"
-FEHL_WARTE_TAGE = 30
-THREADS = 2
-MAX_PRO_LAUF = 600   # begrenzt die Laufzeit; der Rest folgt in den nächsten Läufen
+CACHE = Path(__file__).resolve().parent / "wikidata_isin.json"
+
+# Yahoo-Endung -> Wikidata-Börsen
+BOERSEN = {
+    "":    ["Q13677", "Q82059"],              # NYSE, Nasdaq
+    ".L":  ["Q171240"],                       # London
+    ".PA": ["Q2385849", "Q842108"],           # Euronext Paris, Euronext
+    ".AS": ["Q478720", "Q842108"],            # Amsterdam
+    ".BR": ["Q1146518", "Q842108"],           # Brüssel
+    ".LS": ["Q2415561", "Q842108"],           # Lissabon
+    ".MI": ["Q936563"],                       # Mailand
+    ".SW": ["Q661834"],                       # SIX
+    ".MC": ["Q617426"],                       # Madrid
+    ".ST": ["Q1019992"],                      # Stockholm
+    ".CO": ["Q1019983"],                      # Kopenhagen
+    ".HE": ["Q581755"],                       # Helsinki
+    ".OL": ["Q909158"],                       # Oslo
+    ".DE": ["Q151139"],                       # Frankfurt
+}
 
 
 def gueltig(isin):
     """ISO 6166: 2 Buchstaben, 9 Zeichen, Prüfziffer (Luhn über die Zifferndarstellung)."""
-    if not isinstance(isin, str) or len(isin) != 12 or not isin[:2].isalpha() or not isin[-1].isdigit():
+    if not isinstance(isin, str) or len(isin) != 12 or not isin.isalnum():
         return False
-    if not isin.isalnum():
+    if not isin[:2].isalpha() or not isin[-1].isdigit():
         return False
     ziffern = "".join(str(int(c, 36)) for c in isin.upper()[:-1])
     summe = 0
@@ -30,40 +47,60 @@ def gueltig(isin):
     return (10 - summe % 10) % 10 == int(isin[-1])
 
 
-def _abruf(t):
-    import yfinance as yf
-    for versuch in range(2):
-        try:
-            i = (yf.Ticker(t).isin or "").strip().upper()
-            return t, i if gueltig(i) else None
-        except Exception:
-            time.sleep(3 + 5 * versuch)
-    return t, None
+def _norm(t):
+    return re.sub(r"[\s.\-/]", "", t.split(":")[-1]).upper()
+
+
+def _wikidata():
+    alle = sorted({q for qs in BOERSEN.values() for q in qs})
+    q = ("SELECT ?ex ?t ?isin WHERE { VALUES ?ex {%s} ?item p:P414 ?st. ?st ps:P414 ?ex; pq:P249 ?t. "
+         "?item wdt:P946 ?isin. }" % " ".join("wd:" + x for x in alle))
+    url = "https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(q)
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "Aktien-Radar/1.0 (https://github.com/markuswetzel01/Aktien-Radar)",
+        "Accept": "application/sparql-results+json"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        daten = json.load(r)
+    zeilen = [[b["ex"]["value"].rsplit("/", 1)[-1], b["t"]["value"], b["isin"]["value"].strip().upper()]
+              for b in daten["results"]["bindings"]]
+    if len(zeilen) < 1000:
+        raise ValueError(f"nur {len(zeilen)} Zeilen")
+    return zeilen
 
 
 def isins(tickers):
     try:
-        cache = json.loads(CACHE.read_text(encoding="utf-8"))
-    except Exception:
-        cache = {}
-    heute = datetime.now()
+        zeilen = _wikidata()
+        CACHE.write_text(json.dumps(zeilen, separators=(",", ":")), encoding="utf-8")
+        print(f"ISIN: {len(zeilen)} Einträge von Wikidata.")
+    except Exception as e:
+        try:
+            zeilen = json.loads(CACHE.read_text(encoding="utf-8"))
+            print(f"ISIN: Wikidata nicht erreichbar ({e}), nutze letzten Stand ({len(zeilen)}).")
+        except Exception:
+            print(f"ISIN: Wikidata nicht erreichbar ({e}), kein Stand vorhanden.")
+            return {}
+    karte = {}   # (Börse, Ticker) -> {ISINs}
+    for ex, t, i in zeilen:
+        if gueltig(i):
+            karte.setdefault((ex, _norm(t)), set()).add(i)
 
-    def faellig(t):
-        e = cache.get(t)
-        if not e:
-            return True
-        if e.get("isin"):
-            return False
-        return (heute - datetime.strptime(e.get("stand", "2000-01-01"), "%Y-%m-%d")).days > FEHL_WARTE_TAGE
+    def suche(boersen, sym):
+        treffer = set()
+        for ex in boersen:
+            treffer |= karte.get((ex, sym), set())
+        return treffer
 
-    neu = [t for t in tickers if faellig(t)][:MAX_PRO_LAUF]
-    if neu:
-        print(f"ISIN: suche {len(neu)} neu ...")
-        ok = 0
-        with ThreadPoolExecutor(THREADS) as pool:
-            for t, i in pool.map(_abruf, neu):
-                cache[t] = {"isin": i, "stand": heute.strftime("%Y-%m-%d")}
-                ok += bool(i)
-        print(f"ISIN: {ok} gefunden, {len(neu) - ok} ohne Treffer.")
-        CACHE.write_text(json.dumps(cache, separators=(",", ":")), encoding="utf-8")
-    return {t: cache[t]["isin"] for t in tickers if cache.get(t, {}).get("isin")}
+    ergebnis = {}
+    for tk in tickers:
+        m = re.match(r"^(.*?)(\.[A-Z]{1,2})?$", tk)
+        sym, endung = m.group(1), m.group(2) or ""
+        if endung not in BOERSEN:
+            continue
+        treffer = suche(BOERSEN[endung], _norm(sym))
+        if not treffer and "-" in sym:                 # z. B. NOVO-B.CO -> NOVO
+            treffer = suche(BOERSEN[endung], _norm(sym.split("-")[0]))
+        if len(treffer) == 1:
+            ergebnis[tk] = treffer.pop()
+    print(f"ISIN: {len(ergebnis)} von {len(tickers)} Aktien zugeordnet.")
+    return ergebnis

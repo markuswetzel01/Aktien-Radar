@@ -71,5 +71,5 @@ der Screener (18.12.2026, `START` in `topflop.py`). Wird bei jedem Lauf neu bere
 
 Oben rechts „Analyse öffnen mit“: Yahoo Finance, onvista, finanzen.net, wallstreet-online oder justETF.
 Gilt für alle Klicks auf Namen (Screener, Top & Flop, Chart-Punkte); Auswahl wird pro Gerät gemerkt.
-Mit ISIN öffnet sich direkt die Seite des Werts, sonst die Suche nach dem Namen. ISINs: ETFs aus justETF, Xetra-Aktien aus der Liste der Deutschen Börse, übrige Aktien über yfinance (isin.py, Cache isin_cache.json, Prüfziffer geprüft).
+Mit ISIN öffnet sich direkt die Seite des Werts, sonst die Suche nach dem Namen. ISINs: ETFs aus justETF, Xetra-Aktien aus der Liste der Deutschen Börse, übrige Aktien über Wikidata (isin.py; bei mehreren Aktiengattungen keine ISIN, Prüfziffer geprüft).
 Die Daten kommen weiterhin von Yahoo und justETF.
