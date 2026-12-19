@@ -1,7 +1,9 @@
 name: ETF-Liste recherchieren
 
 on:
-  workflow_dispatch:       # nur manuell: GitHub > Actions > "ETF-Liste recherchieren" > Run workflow
+  schedule:
+    - cron: "0 4 1 1,4,7,10 *"   # Quartalsweise "Alles neu": 1. Jan/Apr/Jul/Okt, 04:00 UTC
+  workflow_dispatch:       # manuell: GitHub > Actions > "ETF-Liste recherchieren" > Run workflow
     inputs:
       umfang:
         description: "Was soll recherchiert werden?"
@@ -43,7 +45,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "Keine Änderungen."
           else
-            git commit -m "ETF-Recherche: ${{ inputs.umfang }}"
+            git commit -m "ETF-Recherche: ${{ inputs.umfang || 'Alles neu (Quartal)' }}"
             git push
             gh workflow run radar.yml --ref main
           fi
