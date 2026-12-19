@@ -78,6 +78,8 @@ def tabelle_lesen(html):
     p.feed(html)
     etfs = {}
     for tab in p.tabellen:
+        if etfs:          # nur die erste (Haupt-)Tabelle; weitere sind verwandte Themen
+            break
         z = tab["zeilen"]
         if len(z) < 2:
             continue
@@ -108,8 +110,36 @@ def tabelle_lesen(html):
     return list(etfs.values())
 
 
+XETRA_CSV = ("https://www.cashmarket.deutsche-boerse.com/resource/blob/1528/"
+             "1888af041dd4a52c39a50dce92e32bf6/data/t7-xetr-allTradableInstruments.csv")
+
+
+def xetra_liste():
+    """ISIN -> Xetra-Kürzel (Mnemonic) aus der offiziellen Instrumentenliste der Deutschen Börse."""
+    try:
+        req = urllib.request.Request(XETRA_CSV, headers={"User-Agent": "Mozilla/5.0 (Aktien-Radar, privat)"})
+        zeilen = urllib.request.urlopen(req, timeout=60).read().decode("utf-8", "replace").splitlines()
+        kopf_i = next(i for i, z in enumerate(zeilen) if "ISIN" in z and "Mnemonic" in z)
+        kopf = [k.strip() for k in zeilen[kopf_i].split(";")]
+        i_isin, i_mn = kopf.index("ISIN"), kopf.index("Mnemonic")
+        i_cur = next((i for i, k in enumerate(kopf) if "Currency" in k), None)
+        karte = {}
+        for z in zeilen[kopf_i + 1:]:
+            f = z.split(";")
+            if len(f) <= max(i_isin, i_mn) or not f[i_mn].strip():
+                continue
+            eur = i_cur is not None and len(f) > i_cur and f[i_cur].strip() == "EUR"
+            if f[i_isin] not in karte or eur:
+                karte[f[i_isin].strip()] = f[i_mn].strip()
+        print(f"Xetra-Liste: {len(karte)} Instrumente.")
+        return karte
+    except Exception as e:
+        print(f"Xetra-Liste nicht abrufbar ({e}); suche Kürzel nur über Yahoo.")
+        return {}
+
+
 def xetra_kuerzel(isin):
-    """Yahoo-Kürzel an Xetra (.DE) zur ISIN, sonst None."""
+    """Yahoo-Kürzel an Xetra (.DE) zur ISIN über die Yahoo-Suche, sonst None."""
     for versuch in range(3):
         try:
             quotes = yf.Search(isin, max_results=15).quotes
@@ -148,6 +178,7 @@ def kern(name):
 
 def main():
     zeilen = []
+    xetra = xetra_liste()
     for bereich, thema, seite in THEMEN:
         try:
             req = urllib.request.Request(URL.format(seite), headers={
@@ -161,8 +192,11 @@ def main():
         gross = sorted([e for e in etfs if (e["groesse_mio"] or 0) >= MIN_GROESSE_MIO],
                        key=lambda e: -e["groesse_mio"])[:KANDIDATEN]
         for e in gross:
-            e["ticker"] = xetra_kuerzel(e["isin"])
-            time.sleep(0.5)
+            if e["isin"] in xetra:
+                e["ticker"] = xetra[e["isin"]] + ".DE"
+            else:
+                e["ticker"] = xetra_kuerzel(e["isin"])
+                time.sleep(0.5)
         mit = [e for e in gross if e["ticker"]]
         rend = renditen([e["ticker"] for e in mit]) if mit else {}
         for e in mit:
