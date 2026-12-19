@@ -715,6 +715,12 @@ def main():
                 isin_karte[t] = mn[t[:-3]]
     except Exception as e:
         print(f"ISIN-Zuordnung übersprungen ({e})")
+    try:   # übrige Aktien (USA, Europa): ISIN über yfinance, dauerhaft gecacht
+        import isin as isin_modul
+        rest = [t for t in df.loc[ist_aktie, "Ticker"] if t not in isin_karte]
+        isin_karte.update(isin_modul.isins(rest))
+    except Exception as e:
+        print(f"ISIN-Suche übersprungen ({e})")
     tf_aktien = [[z["Ticker"], z["Name"]] + [None if v is None else round(v, 2) for v in z["TF"]]
                  for _, z in df[ist_aktie & df["Liquide"]].iterrows()]
     html = ["<!DOCTYPE html><html lang='de'><head><meta charset='utf-8'>",
