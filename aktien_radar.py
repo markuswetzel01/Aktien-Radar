@@ -164,7 +164,54 @@ function radarInit(gd) {
   leiste.onclick = function (e) { var z = e.target.getAttribute('data-z'); if (z) radarZoom(gd, z); };
   gd.parentNode.insertBefore(leiste, gd);
   gd._zoomLeiste = leiste;
+  gd._textOrig = []; gd._posOrig = [];
+  for (var k = 0; k < gd._basis; k++) {
+    gd._textOrig.push((gd.data[k].text || []).slice());
+    var tp = gd.data[k].textposition; gd._posOrig.push(Array.isArray(tp) ? tp.slice() : tp);
+  }
+  gd.on('plotly_relayout', function () { radarBeschriften(gd); });
   RADAR_PLOTS.push(gd); radarZeichnen(gd);
+}
+function radarBeschriften(gd) {
+  if (!gd._textOrig || !gd._xb) return;
+  var fl = gd._fullLayout, xa = fl.xaxis, ya = fl.yaxis, k, i;
+  var idx = []; for (k = 0; k < gd._basis; k++) idx.push(k);
+  var gezoomt = (xa.range[1] - xa.range[0]) < (gd._xb[1] - gd._xb[0]) * 0.999 ||
+                (ya.range[1] - ya.range[0]) < (gd._yb[1] - gd._yb[0]) * 0.999;
+  if (!gezoomt) {
+    if (gd._beschriftet) { gd._beschriftet = false; Plotly.restyle(gd, { text: gd._textOrig, textposition: gd._posOrig }, idx); }
+    return;
+  }
+  var pw = fl._size.w, ph = fl._size.h, pkte = [];
+  for (k = 0; k < gd._basis; k++) {
+    var voll = (gd._fullData && gd._fullData[k]) || gd.data[k], cd = gd.data[k].customdata || [];
+    for (i = 0; i < cd.length; i++) {
+      var x = xa.l2p(Number(voll.x[i])), y = ya.l2p(Number(voll.y[i]));
+      if (isFinite(x) && isFinite(y)) pkte.push({ k: k, i: i, x: x, y: y, n: String(cd[i][0]), drin: x >= 0 && x <= pw && y >= 0 && y <= ph });
+    }
+  }
+  var sicht = pkte.filter(function (p) { return p.drin; }), mx = pw / 2, my = ph / 2;
+  sicht.sort(function (a, b) { return Math.hypot((b.x - mx) / pw, (b.y - my) / ph) - Math.hypot((a.x - mx) / pw, (a.y - my) / ph); });
+  var belegt = [], text = [], pos = [];
+  for (k = 0; k < gd._basis; k++) { text.push(gd._textOrig[k].map(function () { return ''; })); pos.push(gd._textOrig[k].map(function () { return 'middle right'; })); }
+  sicht.forEach(function (p) {
+    var b = p.n.length * 6.4 + 6, h = 15;
+    var kand = [['middle right', p.x + 7, p.y - h / 2], ['middle left', p.x - 7 - b, p.y - h / 2],
+                ['top center', p.x - b / 2, p.y - 7 - h], ['bottom center', p.x - b / 2, p.y + 7]];
+    for (var c = 0; c < kand.length; c++) {
+      var lx = kand[c][1], ly = kand[c][2], frei = !(lx < 0 || ly < 0 || lx + b > pw || ly + h > ph);
+      for (var j = 0; frei && j < sicht.length; j++) {
+        var q = sicht[j]; if (q === p) continue;
+        if (q.x > lx - 5 && q.x < lx + b + 5 && q.y > ly - 5 && q.y < ly + h + 5) frei = false;
+      }
+      for (j = 0; frei && j < belegt.length; j++) {
+        var e = belegt[j]; if (lx < e[0] + e[2] && e[0] < lx + b && ly < e[1] + e[3] && e[1] < ly + h) frei = false;
+      }
+      if (frei) { belegt.push([lx, ly, b, h]); text[p.k][p.i] = p.n; pos[p.k][p.i] = kand[c][0]; break; }
+    }
+  });
+  gd._beschriftet = true;
+  Plotly.restyle(gd, { text: text, textposition: pos }, idx);
 }
 function radarZoom(gd, wie) {
   var bx = gd._xb, by = gd._yb, xa = gd._fullLayout.xaxis.range, ya = gd._fullLayout.yaxis.range;
@@ -476,8 +523,12 @@ def eur_kurse(waehrungen):
     return kurse
 
 
+jung = []   # (Name, Anzahl Kurse) für Aktien mit kürzerer Historie als RSL_TAGE
+
+
 def berechne(liste, kurs, vol, fx):
     zeilen, fehler, spuren = [], [], {}
+    jung.clear()
     heute = pd.Timestamp(datetime.now().date())
     for _, z in liste.iterrows():
         t = z["ticker"]
@@ -485,9 +536,11 @@ def berechne(liste, kurs, vol, fx):
             fehler.append((t, "keine Daten"))
             continue
         k = kurs[t].dropna()
-        if len(k) < RSL_TAGE:
-            fehler.append((t, f"nur {len(k)} Kurse (brauche {RSL_TAGE})"))
+        if len(k) <= MOMENTUM_TAGE:
+            fehler.append((t, f"nur {len(k)} Kurse (brauche mindestens {MOMENTUM_TAGE + 1})"))
             continue
+        if len(k) < RSL_TAGE:                    # junge Aktie (z. B. Börsengang): RSL über die vorhandenen Tage
+            jung.append((z["name"], len(k)))
         if (heute - k.index[-1].tz_localize(None)).days > MAX_ALTER_TAGE:
             fehler.append((t, f"letzter Kurs vom {k.index[-1]:%d.%m.%Y}"))
             continue
@@ -775,6 +828,9 @@ def main():
     for i, f in enumerate(teile):
         html.append(f.to_html(full_html=False, include_plotlyjs=(i == 0), post_script=KLICK_JS,
                              config={"displayModeBar": False, "scrollZoom": False, "doubleClick": False}))
+    if jung:
+        html.append("<p><b>Junge Werte</b> (RSL über weniger als %d Handelstage, daher nur bedingt vergleichbar): %s</p>"
+                    % (RSL_TAGE, ", ".join(f"{n} ({a} Tage)" for n, a in jung)))
     if fehler:
         html.append("<h3>Übersprungen</h3><ul>" +
                     "".join(f"<li>{t}: {grund}</li>" for t, grund in fehler) + "</ul>")
