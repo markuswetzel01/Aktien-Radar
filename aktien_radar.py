@@ -23,6 +23,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import yfinance as yf
 
+import etf_screener
 import screener
 
 # ---------------- Einstellungen ----------------
@@ -659,13 +660,19 @@ def main():
     screener_teil = screener.screener_html(
         screener_df, [n for n in INDIZES_LADEN + ["Eigene Liste"] if n in vorhanden])
     n_illiquide = int((~df["Liquide"] & ist_aktie).sum())
+    try:
+        etf_teil = etf_screener.etf_html(RSL_TAGE, MOMENTUM_TAGE)
+    except Exception as e:   # ETF-Teil darf die Seite nicht verhindern
+        print(f"ETF-Screener übersprungen: {e}")
+        etf_teil = ""
 
     stand = datetime.now().strftime("%d.%m.%Y %H:%M")
     html = ["<!DOCTYPE html><html lang='de'><head><meta charset='utf-8'>",
             "<title>Aktien-Radar</title></head>",
             "<body style='font-family:Arial,sans-serif;max-width:1180px;margin:20px auto'>",
             "<h1>Aktien-Radar: RSL nach Levy und 4-Wochen-Momentum</h1>",
-            "<p><a href='#screener'>Screener</a> · <a href='#charts'>Charts</a> · "
+            "<p><a href='#screener'>Aktien-Screener</a> · <a href='#etf-screener'>ETF-Screener</a> · "
+            "<a href='#charts'>Charts</a> · "
             "<a href='aktien_radar.csv'>Rangliste als CSV</a></p>",
             f"<p>Erstellt {stand} · {len(df)} Werte · Quelle: Yahoo Finance, eigene Berechnung · "
             "Keine Anlageberatung.<br>"
@@ -676,7 +683,7 @@ def main():
                 json.dumps(AKTIEN_URL),
                 json.dumps(dict(zip(df["Ticker"], df["Name"])), ensure_ascii=False),
                 json.dumps({t: spuren.get(t, []) for t in df["Ticker"]}, separators=(",", ":"))),
-            SEITEN_JS, screener_teil, "<h2 id='charts'>Charts</h2>"]
+            SEITEN_JS, screener_teil, etf_teil, "<h2 id='charts'>Charts</h2>"]
     for i, f in enumerate(teile):
         html.append(f.to_html(full_html=False, include_plotlyjs=(i == 0), post_script=KLICK_JS))
     if fehler:

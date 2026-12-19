@@ -99,22 +99,44 @@ SPALTEN = [
 ]
 
 
-def screener_html(df, indizes):
-    """HTML-Abschnitt mit Daten, Parametern und Ergebnistabelle."""
+def screener_html(df, indizes, spalten=None, parameter=None, p="scr", titel="Screener",
+                  anker="screener", legende="Universum", ixkopf="Index", textkopf=None,
+                  liquide=True, sterne=True):
+    """HTML-Abschnitt mit Daten, Parametern und Ergebnistabelle (Aktien oder ETFs)."""
+    spalten = spalten or SPALTEN
     daten = []
     for _, z in df.iterrows():
         zeile = [z["Ticker"], z["Name"], z["Region"], z.get("Sektor") or "", z["Indizes"], z["Quadrant"]]
-        for _, spalte, _, nk in SPALTEN:
+        for _, spalte, _, nk in spalten:
             v = z.get(spalte)
             zeile.append(None if v is None or pd.isna(v) else round(float(v), nk + 1))
         zeile.append(1 if z.get("Liquide", True) else 0)
         daten.append(zeile)
-    meta = [[k, titel, nk] for k, _, titel, nk in SPALTEN]
-    return (SCREENER_TEIL
+    meta = [[k, t, nk] for k, _, t, nk in spalten]
+    html = (SCREENER_TEIL
             .replace("__DATEN__", json.dumps(daten, ensure_ascii=False, separators=(",", ":")))
             .replace("__SPALTEN__", json.dumps(meta, ensure_ascii=False))
             .replace("__INDIZES__", json.dumps(indizes, ensure_ascii=False))
-            .replace("__PARAMETER__", json.dumps(parameter_laden(), ensure_ascii=False)))
+            .replace("__PARAMETER__", json.dumps(parameter or parameter_laden(), ensure_ascii=False)))
+    if textkopf:   # zusätzliche Textspalte (z. B. Ausschüttung, Kosten-Infos) aus dem Feld "Sektor"
+        html = html.replace(
+            "'<td class=\"l\" style=\"color:#666\">' + esc(z[4].join(', ')) + '</td>';",
+            "'<td class=\"l\" style=\"color:#666\">' + esc(z[4].join(', ')) + '</td><td class=\"l\">' + esc(z[3]) + '</td>';")
+        html = html.replace('<th class="l">Index</th>', f'<th class="l">{ixkopf}</th><th class="l">{textkopf}</th>')
+    else:
+        html = html.replace('<th class="l">Index</th>', f'<th class="l">{ixkopf}</th>')
+    if not liquide:
+        html = html.replace('<label><input type="checkbox" id="scr-liquide" checked> nur liquide</label>',
+                            '<input type="checkbox" id="scr-liquide" style="display:none">')
+        html = html.replace("liquide: el('scr-liquide').checked", "liquide: false")
+    if not sterne:
+        html = html.replace("#scr .stern{", "#scr .stern{display:none;")
+    if p != "scr":
+        html = (html.replace("#scr", "#" + p).replace('id="scr"', f'id="{p}"').replace("scr-", p + "-")
+                .replace("screener_aktuell", p + "_aktuell").replace("screener_sets", p + "_sets")
+                .replace("window.screenerNeu", f"window.{p}Neu").replace("screener_treffer", p + "_treffer"))
+    return html.replace('<h2 id="screener">Screener</h2>', f'<h2 id="{anker}">{titel}</h2>').replace(
+        "<legend>Universum</legend>", f"<legend>{legende}</legend>")
 
 
 SCREENER_TEIL = r"""
