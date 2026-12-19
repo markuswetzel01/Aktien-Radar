@@ -66,3 +66,10 @@ Die Depots liegen dann in `musterdepots.json` (öffentlich lesbar); der wöchent
 
 Reiter „Top & Flop“: je 5 beste und schlechteste liquide Aktien und ETFs für Vorwoche, 3 Monate und seit Start
 der Screener (18.12.2026, `START` in `topflop.py`). Wird bei jedem Lauf neu berechnet.
+
+## Analyse-Plattform
+
+Oben rechts „Analyse öffnen mit“: Yahoo Finance, onvista, finanzen.net, wallstreet-online oder justETF.
+Gilt für alle Klicks auf Namen (Screener, Top & Flop, Chart-Punkte); Auswahl wird pro Gerät gemerkt.
+Mit ISIN (ETFs, Xetra-Aktien) öffnet sich direkt die Seite des Werts, sonst die Suche nach dem Namen.
+Die Daten kommen weiterhin von Yahoo und justETF.

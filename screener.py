@@ -274,7 +274,7 @@ function zeigen() {
     var an = favs.indexOf(z[0]) >= 0;
     h += '<tr><td class="l"><button class="stern' + (an ? ' an' : '') + '" data-t="' + esc(z[0]) + '">' + (an ? '★' : '☆') + '</button><button class="plus" data-t="' + esc(z[0]) + '" title="In Rechner oder Musterdepot übernehmen">+</button></td>' +
          '<td class="l"><span class="q" style="background:' + (FARBE[z[5]] || '#999') + '" title="' + esc(z[5]) + '"></span>' +
-         '<a href="' + RADAR_URL.replace('{t}', encodeURIComponent(z[0])) + '" target="_blank" title="' + esc(z[3]) + '">' + esc(z[1]) + '</a> <span style="color:#888">' + esc(z[0]) + '</span></td>' +
+         '<a href="' + radarLink(z[0]) + '" target="_blank" title="' + esc(z[3]) + '">' + esc(z[1]) + '</a> <span style="color:#888">' + esc(z[0]) + '</span></td>' +
          '<td class="l" style="color:#666">' + esc(z[4].join(', ')) + '</td>';
     SP.forEach(function (s, i) { h += '<td>' + fmt(z[6 + i], s[2]) + '</td>'; });
     h += '</tr>';

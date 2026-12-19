@@ -59,6 +59,26 @@ WAEHRUNG = {
 
 # Seite für eine Aktie ({t} = Yahoo-Kürzel)
 AKTIEN_URL = "https://de.finance.yahoo.com/quote/{t}/"
+LINK_JS = r"""
+<script>
+var RADAR_PLATTFORMEN = {
+  yahoo: ['Yahoo Finance', function (t) { return 'https://de.finance.yahoo.com/quote/' + encodeURIComponent(t) + '/'; }],
+  onvista: ['onvista', function (t, q) { return 'https://www.onvista.de/suche/?searchValue=' + encodeURIComponent(q); }],
+  finanzen: ['finanzen.net', function (t, q) { return 'https://www.finanzen.net/suchergebnis.asp?_search=' + encodeURIComponent(q); }],
+  wallstreet: ['wallstreet-online', function (t, q) { return 'https://www.wallstreet-online.de/suche/?q=' + encodeURIComponent(q); }],
+  justetf: ['justETF', function (t, q, isin, etf) {
+    if (!isin) return 'https://de.finance.yahoo.com/quote/' + encodeURIComponent(t) + '/';
+    return etf ? 'https://www.justetf.com/de/etf-profile.html?isin=' + isin : 'https://www.justetf.com/de/stock-profiles/' + isin; }]
+};
+function radarPlattform() { try { return localStorage.getItem('radar_link') || 'yahoo'; } catch (e) { return 'yahoo'; } }
+function radarLink(t) {
+  var p = RADAR_PLATTFORMEN[radarPlattform()] || RADAR_PLATTFORMEN.yahoo;
+  var isin = (window.RADAR_ISIN || {})[t], k = (window.RADAR_KURSE || {})[t];
+  var name = (window.RADAR_NAMEN || {})[t] || (k && k.n) || t;
+  return p[1](t, isin || name, isin, k && k.t === 'ETF');
+}
+</script>
+"""
 KLICK_JS = "radarInit(document.getElementById('{plot_id}'));"
 
 # Favoriten: werden im Browser gespeichert (pro Gerät) und mit Spur der letzten Wochen gezeichnet
@@ -121,7 +141,7 @@ function radarModusSetzen(m) {
 }
 function radarKlick(t) {
   if (radarModus() === 'favorit') radarUmschalten(t);
-  else window.open(RADAR_URL.replace('{t}', encodeURIComponent(t)), '_blank');
+  else window.open(radarLink(t), '_blank');
 }
 function radarInit(gd) {
   gd._basis = gd.data.length; gd._punkte = {};
@@ -686,6 +706,15 @@ def main():
         md_verlauf = {}
 
     stand = datetime.now().strftime("%d.%m.%Y %H:%M")
+    isin_karte = dict(etf_screener.ISIN)
+    try:   # Xetra-Aktien: ISIN über die Instrumentenliste der Deutschen Börse
+        from etf_recherche import xetra_liste
+        mn = {m: i for i, m in xetra_liste().items()}
+        for t in df.loc[ist_aktie, "Ticker"]:
+            if t.endswith(".DE") and t[:-3] in mn:
+                isin_karte[t] = mn[t[:-3]]
+    except Exception as e:
+        print(f"ISIN-Zuordnung übersprungen ({e})")
     tf_aktien = [[z["Ticker"], z["Name"]] + [None if v is None else round(v, 2) for v in z["TF"]]
                  for _, z in df[ist_aktie & df["Liquide"]].iterrows()]
     html = ["<!DOCTYPE html><html lang='de'><head><meta charset='utf-8'>",
@@ -698,11 +727,11 @@ def main():
             f"Favoriten zeigen als Linie ihren Weg der letzten {SPUR_WOCHEN} Wochen; die Liste gilt pro Gerät.<br>"
             f"Charts zeigen nur liquide Aktien (ab {MIN_UMSATZ_MIO_EUR} Mio. EUR Tagesumsatz); "
             f"{n_illiquide} weniger liquide stehen nur im Screener.</p>",
-            "<script>var RADAR_URL = %s; var RADAR_NAMEN = %s; var RADAR_HIST = %s;</script>" % (
-                json.dumps(AKTIEN_URL),
+            "<script>var RADAR_URL = %s; var RADAR_ISIN = %s; var RADAR_NAMEN = %s; var RADAR_HIST = %s;</script>" % (
+                json.dumps(AKTIEN_URL), json.dumps(isin_karte, separators=(",", ":")),
                 json.dumps(dict(zip(df["Ticker"], df["Name"])), ensure_ascii=False),
                 json.dumps({t: spuren.get(t, []) for t in df["Ticker"]}, separators=(",", ":"))),
-            SEITEN_JS, rechner.TABS_TEIL,
+            LINK_JS, SEITEN_JS, rechner.TABS_TEIL,
             "<section data-tab='aktien'>", screener_teil, "</section>",
             "<section data-tab='etf'>", etf_teil or "<p>ETF-Screener nicht verfügbar.</p>", "</section>",
             "<section data-tab='topflop'>", topflop.html(tf_aktien, etf_screener.TOPFLOP, stand), "</section>",

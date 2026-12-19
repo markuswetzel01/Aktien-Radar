@@ -64,7 +64,7 @@ function pr(v) { return (v >= 0 ? '+' : '') + v.toLocaleString('de-DE', { minimu
 function liste(z, titel) {
   var h = '<div class="box"><h3>' + titel + '</h3><table>';
   z.forEach(function (r, i) {
-    h += '<tr><td class="r hinweis">' + (i + 1) + '.</td><td class="n"><a href="' + (window.RADAR_URL || 'https://de.finance.yahoo.com/quote/{t}/').replace('{t}', encodeURIComponent(r[0])) +
+    h += '<tr><td class="r hinweis">' + (i + 1) + '.</td><td class="n"><a href="' + radarLink(r[0]) +
          '" target="_blank" title="' + esc(r[1]) + '">' + esc(r[1]) + '</a> <span class="hinweis">' + esc(r[0]) + '</span></td>' +
          '<td class="r ' + (r[P] >= 0 ? 'plus' : 'minus') + '"><b>' + pr(r[P]) + '</b></td>' +
          '<td><button class="kn" data-t="' + esc(r[0]) + '" title="In Rechner oder Musterdepot">+</button></td></tr>';
@@ -88,6 +88,7 @@ function zeigen() {
 }
 document.querySelectorAll('#tf .wahl button').forEach(function (b) { b.onclick = function () { P = +b.dataset.p; zeigen(); }; });
 zeigen();
+window.topflopNeu = zeigen;
 })();
 </script>
 """

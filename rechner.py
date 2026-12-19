@@ -267,7 +267,8 @@ TABS_TEIL = r"""
 </style>
 <div id="radar-tabs">
 <button data-tab="aktien">Aktien-Screener</button><button data-tab="etf">ETF-Screener</button><button data-tab="topflop">Top &amp; Flop</button>
-<button data-tab="rechner">Rechner</button><button data-tab="depots">Musterdepots</button><button data-tab="charts">Charts</button></div>
+<button data-tab="rechner">Rechner</button><button data-tab="depots">Musterdepots</button><button data-tab="charts">Charts</button>
+<span style="margin-left:auto;align-self:center;font-size:13px">Analyse öffnen mit <select id="radar-link"></select></span></div>
 <script>
 window.radarTab = function (name) {
   document.querySelectorAll('section[data-tab]').forEach(function (s) { s.style.display = s.dataset.tab === name ? '' : 'none'; });
@@ -279,6 +280,15 @@ window.radarTab = function (name) {
   if (name === 'depots' && window.depotsZeigen) window.depotsZeigen();
 };
 document.querySelectorAll('#radar-tabs button').forEach(function (b) { b.onclick = function () { radarTab(b.dataset.tab); }; });
+(function () {
+  var s = document.getElementById('radar-link'), h = '';
+  Object.keys(RADAR_PLATTFORMEN).forEach(function (k) { h += '<option value="' + k + '">' + RADAR_PLATTFORMEN[k][0] + '</option>'; });
+  s.innerHTML = h; s.value = radarPlattform();
+  s.onchange = function () {
+    try { localStorage.setItem('radar_link', s.value); } catch (e) {}
+    ['screenerNeu', 'etfNeu', 'topflopNeu'].forEach(function (f) { if (window[f]) window[f](); });
+  };
+})();
 window.addEventListener('DOMContentLoaded', function () {
   var h = location.hash.replace('#', ''), gespeichert = null;
   try { gespeichert = localStorage.getItem('radar_tab'); } catch (e) {}
