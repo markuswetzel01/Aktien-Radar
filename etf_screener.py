@@ -103,8 +103,8 @@ def etf_html(rsl_tage=130, momentum_tage=20):
     for _, z in liste.iterrows():
         t = z["ticker"]
         k = kurs[t].dropna() if t in kurs.columns else pd.Series(dtype=float)
-        if len(k) < rsl_tage:
-            fehlt.append(t)
+        if len(k) <= momentum_tage:          # junge ETFs: RSL über die vorhandenen Tage, sobald 4 Wochen da sind
+            fehlt.append(t + (f" (erst {len(k)} Kurse)" if len(k) else ""))
             continue
         letzter = float(k.iloc[-1])
         rsl = letzter / float(k.iloc[-rsl_tage:].mean())
