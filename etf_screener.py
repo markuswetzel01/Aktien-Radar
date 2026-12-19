@@ -11,6 +11,7 @@ ORDNER = Path(__file__).resolve().parent
 LISTE = ORDNER / "etf_liste.csv"
 EIGENE = ORDNER / "etf_eigene.csv"   # eigene ETFs: nur ISIN nötig, Rest optional
 EIGENE_THEMA = "Eigene ETFs"
+KURSE = {}   # Ticker -> {"n": Name, "k": Kurs EUR, "t": "ETF"} für den Rechner
 
 SPALTEN = [
     ("rsl", "RSL", "RSL", 3), ("mom", "Momentum", "Momentum 4W", 3),
@@ -110,6 +111,7 @@ def etf_html(rsl_tage=130, momentum_tage=20):
         u = (kurs[t] * vol[t]).dropna().iloc[-20:] if t in vol.columns else pd.Series(dtype=float)
         rep = REPLIKATION.get(str(z.get("replikation", "")).strip().lower(), str(z.get("replikation", "") or ""))
         info = ", ".join(x for x in [str(z.get("ausschuettung") or ""), rep] if x and x != "nan")
+        KURSE[t] = {"n": z["name"], "k": round(letzter, 4), "t": "ETF"}
         zeilen.append({
             "Ticker": t, "Name": z["name"], "Region": z["bereich"], "Sektor": info,
             "Indizes": z["themen"], "Quadrant": q, "Liquide": True,

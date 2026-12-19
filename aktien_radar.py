@@ -24,6 +24,7 @@ import plotly.graph_objects as go
 import yfinance as yf
 
 import etf_screener
+import rechner
 import screener
 
 # ---------------- Einstellungen ----------------
@@ -666,14 +667,19 @@ def main():
         print(f"ETF-Screener übersprungen: {e}")
         etf_teil = ""
 
+    kurse_rechner = {}
+    for _, z in df[ist_aktie].iterrows():
+        w = waehrung_von(z["Ticker"])
+        if w in fx:
+            kurse_rechner[z["Ticker"]] = {"n": z["Name"], "k": round(float(z["Kurs"]) / fx[w], 4), "t": "Aktie"}
+    kurse_rechner.update(etf_screener.KURSE)
+
     stand = datetime.now().strftime("%d.%m.%Y %H:%M")
     html = ["<!DOCTYPE html><html lang='de'><head><meta charset='utf-8'>",
             "<title>Aktien-Radar</title></head>",
             "<body style='font-family:Arial,sans-serif;max-width:1180px;margin:20px auto'>",
             "<h1>Aktien-Radar: RSL nach Levy und 4-Wochen-Momentum</h1>",
-            "<p><a href='#screener'>Aktien-Screener</a> · <a href='#etf-screener'>ETF-Screener</a> · "
-            "<a href='#charts'>Charts</a> · "
-            "<a href='aktien_radar.csv'>Rangliste als CSV</a></p>",
+            "<p><a href='aktien_radar.csv'>Rangliste als CSV</a></p>",
             f"<p>Erstellt {stand} · {len(df)} Werte · Quelle: Yahoo Finance, eigene Berechnung · "
             "Keine Anlageberatung.<br>"
             f"Favoriten zeigen als Linie ihren Weg der letzten {SPUR_WOCHEN} Wochen; die Liste gilt pro Gerät.<br>"
@@ -683,13 +689,17 @@ def main():
                 json.dumps(AKTIEN_URL),
                 json.dumps(dict(zip(df["Ticker"], df["Name"])), ensure_ascii=False),
                 json.dumps({t: spuren.get(t, []) for t in df["Ticker"]}, separators=(",", ":"))),
-            SEITEN_JS, screener_teil, etf_teil, "<h2 id='charts'>Charts</h2>"]
+            SEITEN_JS, rechner.TABS_TEIL,
+            "<section data-tab='aktien'>", screener_teil, "</section>",
+            "<section data-tab='etf'>", etf_teil or "<p>ETF-Screener nicht verfügbar.</p>", "</section>",
+            "<section data-tab='rechner'>", rechner.rechner_html(kurse_rechner), "</section>",
+            "<section data-tab='charts'><h2 id='charts'>Charts</h2>"]
     for i, f in enumerate(teile):
         html.append(f.to_html(full_html=False, include_plotlyjs=(i == 0), post_script=KLICK_JS))
     if fehler:
         html.append("<h3>Übersprungen</h3><ul>" +
                     "".join(f"<li>{t}: {grund}</li>" for t, grund in fehler) + "</ul>")
-    html.append("</body></html>")
+    html.append("</section></body></html>")
     (ORDNER / "aktien_radar.html").write_text("\n".join(html), encoding="utf-8")
 
     print(f"Fertig: {len(df)} Werte ausgewertet, {len(fehler)} übersprungen.")

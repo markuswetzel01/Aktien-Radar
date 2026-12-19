@@ -38,3 +38,11 @@ Fehlende Angaben (Name, TER, Fondsgröße, Ausschüttung, Replikation) holt
 Actions > „ETF-Liste recherchieren“ > Run workflow > „Nur eigene ETFs ergänzen“ von justETF
 (eine Seite je ETF, nur bei manuellem Start). Selbst eingetragene Werte bleiben unverändert.
 „Alles neu“ recherchiert zusätzlich die Top 5 je Thema neu. Danach wird die Seite automatisch neu gebaut.
+
+## Rechner
+
+Reiter „Rechner“: Positionen mit „+“ aus Aktien- oder ETF-Screener übernehmen (Kurs in EUR aus dem letzten Lauf),
+Anzahl und eigene Renditeannahme eintragen, dazu Cash, Sparrate, Jahre bis zur Entnahme und Netto-Entnahme.
+Ergebnis in drei Szenarien (Annahme ±2 Prozentpunkte) mit Abgeltungsteuer, Teilfreistellung,
+Sparerpauschbetrag und Inflation. Startwerte sind neutrale Beispiele; eigene Eingaben bleiben nur im Browser,
+„Eingaben übertragen“ für andere Geräte.

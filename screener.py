@@ -131,8 +131,8 @@ def screener_html(df, indizes, spalten=None, parameter=None, p="scr", titel="Scr
         html = html.replace("liquide: el('scr-liquide').checked", "liquide: false")
     if not sterne:
         html = html.replace("#scr .stern{", "#scr .stern{display:none;")
-        html = html.replace("Klick auf Namen öffnet Yahoo, ☆ setzt Favorit, Klick auf Überschrift sortiert.",
-                            "Klick auf Namen öffnet Yahoo, Klick auf Überschrift sortiert. Tabelle seitlich scrollbar.")
+        html = html.replace("Klick auf Namen öffnet Yahoo, ☆ setzt Favorit, + übernimmt in den Rechner, Klick auf Überschrift sortiert.",
+                            "Klick auf Namen öffnet Yahoo, + übernimmt in den Rechner, Klick auf Überschrift sortiert. Tabelle seitlich scrollbar.")
     if p != "scr":
         html = (html.replace("#scr", "#" + p).replace('id="scr"', f'id="{p}"').replace("scr-", p + "-")
                 .replace("screener_aktuell", p + "_aktuell").replace("screener_sets", p + "_sets")
@@ -160,6 +160,7 @@ SCREENER_TEIL = r"""
 #scr .tab{max-height:75vh;overflow:auto;border:1px solid #ddd}
 #scr .stern{cursor:pointer;font-size:16px;color:#bbb;border:0;background:none}
 #scr .stern.an{color:#e0a800}
+#scr .plus{cursor:pointer;font-size:15px;font-weight:bold;color:#1a5fb4;border:1px solid #9bb7e0;background:#eef4fc;border-radius:4px;padding:0 5px;margin-left:2px}
 #scr textarea{width:100%;height:70px;font-size:12px}
 #scr .q{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
 </style>
@@ -180,7 +181,7 @@ SCREENER_TEIL = r"""
 <textarea id="scr-text"></textarea><button id="scr-import">Übernehmen</button></div>
 </fieldset>
 <div class="leiste"><b id="scr-anzahl"></b> <button id="scr-csv">Treffer als CSV</button>
-<span style="color:#666">Klick auf Namen öffnet Yahoo, ☆ setzt Favorit, Klick auf Überschrift sortiert.</span></div>
+<span style="color:#666">Klick auf Namen öffnet Yahoo, ☆ setzt Favorit, + übernimmt in den Rechner, Klick auf Überschrift sortiert.</span></div>
 <div class="tab"><table><thead id="scr-kopf"></thead><tbody id="scr-tab"></tbody></table></div>
 </div>
 <script>
@@ -271,7 +272,7 @@ function zeigen() {
   var r = LETZTE = filtern(), favs = (typeof radarFavs === 'function') ? radarFavs() : [], h = '';
   r.forEach(function (z) {
     var an = favs.indexOf(z[0]) >= 0;
-    h += '<tr><td class="l"><button class="stern' + (an ? ' an' : '') + '" data-t="' + esc(z[0]) + '">' + (an ? '★' : '☆') + '</button></td>' +
+    h += '<tr><td class="l"><button class="stern' + (an ? ' an' : '') + '" data-t="' + esc(z[0]) + '">' + (an ? '★' : '☆') + '</button><button class="plus" data-t="' + esc(z[0]) + '" title="In den Rechner übernehmen">+</button></td>' +
          '<td class="l"><span class="q" style="background:' + (FARBE[z[5]] || '#999') + '" title="' + esc(z[5]) + '"></span>' +
          '<a href="' + RADAR_URL.replace('{t}', encodeURIComponent(z[0])) + '" target="_blank" title="' + esc(z[3]) + '">' + esc(z[1]) + '</a> <span style="color:#888">' + esc(z[0]) + '</span></td>' +
          '<td class="l" style="color:#666">' + esc(z[4].join(', ')) + '</td>';
@@ -280,6 +281,9 @@ function zeigen() {
   });
   el('scr-tab').innerHTML = h;
   el('scr-anzahl').textContent = r.length + ' Treffer von ' + D.length;
+  el('scr-tab').querySelectorAll('.plus').forEach(function (b) {
+    b.onclick = function () { if (window.rechnerHinzu) rechnerHinzu(b.dataset.t); };
+  });
   el('scr-tab').querySelectorAll('.stern').forEach(function (b) {
     b.onclick = function () { if (typeof radarUmschalten === 'function') radarUmschalten(b.dataset.t); zeigen(); };
   });
