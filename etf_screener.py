@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """ETF-Screener: feste Liste aus etf_liste.csv (siehe etf_recherche.py), Kurse und Trend von Yahoo."""
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -14,6 +15,15 @@ EIGENE = ORDNER / "etf_eigene.csv"   # eigene ETFs: nur ISIN nötig, Rest option
 EIGENE_THEMA = "Eigene ETFs"
 TOPFLOP = []   # [Ticker, Name, Woche, 3M, seit Start] für "Top & Flop"
 ISIN = {}   # Ticker -> ISIN (für Analyse-Links)
+CHART = []  # Zeilen für den Chart "ETFs einzeln"
+SPUREN = {}  # Ticker -> [[RSL, Momentum, Kurs EUR], ...] wöchentlich, alt -> neu
+SPUR_WOCHEN = 8
+
+
+def kurzname(name):
+    """Für Chart-Beschriftung: alles ab „UCITS ETF“ bzw. „ETF“ weglassen."""
+    n = re.split(r"\s+UCITS\b|\s+ETF\b", str(name))[0].strip()
+    return n or str(name)
 KURSE = {}   # Ticker -> {"n": Name, "k": Kurs EUR, "t": "ETF"} für den Rechner
 
 SPALTEN = [
@@ -119,6 +129,18 @@ def etf_html(rsl_tage=130, momentum_tage=20):
             ISIN[t] = z["isin"]
         if not any(x[0] == t for x in TOPFLOP):
             TOPFLOP.append([t, z["name"]] + [None if v is None else round(v, 2) for v in topflop.renditen(k)])
+        spur = []
+        for zurueck in range(SPUR_WOCHEN * 5, -1, -5):
+            kk = k.iloc[:len(k) - zurueck]
+            if len(kk) > max(rsl_tage, momentum_tage + 1):
+                spur.append([round(float(kk.iloc[-1] / kk.iloc[-rsl_tage:].mean()), 4),
+                             round(float(kk.iloc[-1] / kk.iloc[-1 - momentum_tage]), 4), round(float(kk.iloc[-1]), 2)])
+        SPUREN[t] = spur
+        if not any(c["Ticker"] == t for c in CHART):
+            thema = ", ".join(x for x in z["themen"] if x)
+            CHART.append({"Ticker": t, "Name": kurzname(z["name"]), "Region": thema or "ETF",
+                          "RSL": round(rsl, 4), "Momentum": round(mom, 4), "Quadrant": q,
+                          "Umsatz_Mio_EUR": float(u.median()) / 1e6 if len(u) else None, "Kurs_EUR": round(letzter, 2)})
         zeilen.append({
             "Ticker": t, "Name": z["name"], "Region": z["bereich"], "Sektor": info,
             "Indizes": z["themen"], "Quadrant": q, "Liquide": True,

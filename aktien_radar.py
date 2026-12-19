@@ -769,10 +769,11 @@ def main():
     sichtbar = df[df["Liquide"] | ~ist_aktie]          # Charts: nur liquide Aktien
     aktien = sichtbar[~sichtbar["Region"].isin(KEINE_AKTIEN)]
     teile = [chart(aktien, "Aktien weltweit")] if len(aktien) else []
+    titel = ["Aktien weltweit"] if len(aktien) else []
     for region in sorted(sichtbar["Region"].unique(), key=lambda r: (r in KEINE_AKTIEN, r)):
         teil = sichtbar[sichtbar["Region"] == region]
         if len(teil) >= 3 and len(teil) < len(sichtbar):
-            teile.append(chart(teil, region))
+            teile.append(chart(teil, region)); titel.append(region)
 
     screener_df = df[ist_aktie]
     vorhanden = {n for ix in screener_df["Indizes"] for n in ix}
@@ -784,6 +785,14 @@ def main():
     except Exception as e:   # ETF-Teil darf die Seite nicht verhindern
         print(f"ETF-Screener übersprungen: {e}")
         etf_teil = ""
+    etf_namen = {}
+    if len(etf_screener.CHART) >= 3:     # zweiter ETF-Chart: jeder Themen-ETF einzeln
+        etf_df = pd.DataFrame(etf_screener.CHART)
+        stelle = titel.index("ETFs") + 1 if "ETFs" in titel else len(teile)
+        teile.insert(stelle, chart(etf_df, "ETFs einzeln (Themen-Screener)"))
+        etf_namen = dict(zip(etf_df["Ticker"], etf_df["Name"]))
+        for t, sp in etf_screener.SPUREN.items():
+            spuren.setdefault(t, sp)
 
     kurse_rechner = {}
     for _, z in df[ist_aktie].iterrows():
@@ -835,8 +844,8 @@ def main():
             f"{n_illiquide} weniger liquide stehen nur im Screener.</p>",
             "<script>var RADAR_URL = %s; var RADAR_ISIN = %s; var RADAR_NAMEN = %s; var RADAR_HIST = %s;</script>" % (
                 json.dumps(AKTIEN_URL), json.dumps(isin_karte, separators=(",", ":")),
-                json.dumps(dict(zip(df["Ticker"], df["Name"])), ensure_ascii=False),
-                json.dumps({t: spuren.get(t, []) for t in df["Ticker"]}, separators=(",", ":"))),
+                json.dumps({**etf_namen, **dict(zip(df["Ticker"], df["Name"]))}, ensure_ascii=False),
+                json.dumps({t: spuren.get(t, []) for t in list(df["Ticker"]) + list(etf_namen)}, separators=(",", ":"))),
             LINK_JS, SEITEN_JS, rechner.TABS_TEIL,
             "<section data-tab='aktien'>", screener_teil, "</section>",
             "<section data-tab='etf'>", etf_teil or "<p>ETF-Screener nicht verfügbar.</p>", "</section>",
