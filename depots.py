@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Musterdepots für das Aktien-Radar: 4 Depots mit je 200.000 € Startkapital.
+Musterdepots für das Aktien-Radar: 8 Depots mit je 200.000 € Startkapital.
 Kauf direkt aus den Screenern ("+"). Gespeichert in musterdepots.json im Repository
 (die Seite schreibt dorthin mit einem persönlichen GitHub-Schlüssel, der nur im Browser liegt).
 Der wöchentliche Lauf liest die Datei nur: holt Kurse aller gehaltenen Werte und
@@ -178,7 +178,7 @@ bewertet sie und zeichnet den Verlauf. Der Schlüssel bleibt nur in diesem Brows
 <script>
 (function () {
 var STAND = __STAND__, STANDISO = __STANDISO__, REPO = __REPO__, SERVER = __VERLAUF__, EINGEBETTET = __EINGEBETTET__;
-var KEY = 'musterdepots_v1', TKEY = 'radar_gh_token', START = 200000, MEM = null, SHA = null, ZUSTAND = 'lokal', TIMER = null;
+var ANZAHL = 8, KEY = 'musterdepots_v1', TKEY = 'radar_gh_token', START = 200000, MEM = null, SHA = null, ZUSTAND = 'lokal', TIMER = null;
 var API = 'https://api.github.com/repos/' + REPO + '/contents/musterdepots.json';
 function K() { return window.RADAR_KURSE || {}; }
 function el(id) { return document.getElementById('md-' + id); }
@@ -190,8 +190,9 @@ function zahl(s) { var v = parseFloat(String(s || '').replace(/\./g, '').replace
 function iso(s) { var m = /(\d{2})\.(\d{2})\.(\d{4})/.exec(s || ''); return m ? m[3] + '-' + m[2] + '-' + m[1] : STANDISO; }
 function token() { try { return localStorage.getItem(TKEY) || ''; } catch (e) { return ''; } }
 function neuesDepot(i) { return { name: 'Depot ' + (i + 1), start: STAND, startIso: STANDISO, startCash: START, cash: START, pos: [], verk: [], tx: [], verlauf: [], bench: '', benchStart: null }; }
-function leer() { return { aktiv: 0, gebuehr: 0, depots: [0, 1, 2, 3].map(neuesDepot) }; }
-function pruefen(z) {   // ältere Stände ergänzen (Protokoll, ISO-Datum)
+function leer() { return { aktiv: 0, gebuehr: 0, depots: Array.from({ length: ANZAHL }, function (_, i) { return neuesDepot(i); }) }; }
+function pruefen(z) {   // ältere Stände ergänzen (Protokoll, ISO-Datum, weitere Depots)
+  while (z.depots.length < ANZAHL) z.depots.push(neuesDepot(z.depots.length));
   z.depots.forEach(function (d) {
     d.startIso = d.startIso || iso(d.start);
     d.verk = d.verk || []; d.verlauf = d.verlauf || [];
