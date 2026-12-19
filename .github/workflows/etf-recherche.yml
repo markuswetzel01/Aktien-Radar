@@ -1,0 +1,25 @@
+name: ETF-Liste recherchieren
+
+on:
+  workflow_dispatch:       # nur manuell: GitHub > Actions > "ETF-Liste recherchieren" > Run workflow
+
+permissions:
+  contents: read
+
+jobs:
+  recherche:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pakete installieren
+        run: pip install -r requirements.txt
+      - name: Recherche
+        run: python etf_recherche.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: etf_liste
+          path: etf_liste.csv
