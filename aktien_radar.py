@@ -84,7 +84,8 @@ KLICK_JS = "radarInit(document.getElementById('{plot_id}'));"
 # Favoriten: werden im Browser gespeichert (pro Gerät) und mit Spur der letzten Wochen gezeichnet
 SEITEN_JS = r"""
 <style>
-.radar-zoom{margin:6px 0 2px;font-size:14px}.radar-zoom button{font-size:18px;min-width:44px;height:38px;margin-right:6px;border:1px solid #bbb;border-radius:8px;background:#f7f7f7;cursor:pointer}.radar-zoom button[data-z=null]{font-size:14px}.radar-zoom span{display:none;color:#666;margin-left:6px}.radar-zoom.an span{display:inline}
+.radar-zoom{margin:6px 0 2px;font-size:14px;position:sticky;top:var(--kopf2,0px);z-index:18;background:#fff;padding:4px 0}.radar-zoom button{font-size:18px;min-width:44px;height:38px;margin-right:6px;border:1px solid #bbb;border-radius:8px;background:#f7f7f7;cursor:pointer}.radar-zoom button[data-z=null]{font-size:14px}.radar-zoom span{display:none;color:#666;margin-left:6px}.radar-zoom.an span{display:inline}
+#radar-tabs{position:sticky;top:var(--kopf1,0px);z-index:19;background:#fff}
 #radar-favs{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid #ddd;padding:8px 4px;font-size:14px}
 #radar-favs .chip{display:inline-block;background:#fff6d6;border:1px solid #e0c060;border-radius:14px;padding:3px 6px 3px 10px;margin:2px}
 #radar-favs .chip button{border:0;background:none;font-size:15px;cursor:pointer;color:#933;padding:0 4px}
@@ -253,6 +254,15 @@ document.addEventListener('DOMContentLoaded', function () {
   var dl = document.createElement('datalist'); dl.id = 'radar-liste';
   Object.keys(RADAR_NAMEN).forEach(function (t) { var o = document.createElement('option'); o.value = RADAR_NAMEN[t] + ' (' + t + ')'; dl.appendChild(o); });
   document.body.appendChild(dl); radarLeiste();
+  // Kopfbereich (Favoriten + Reiter) bleibt oben, Zoom-Knöpfe direkt darunter
+  var favs = document.getElementById('radar-favs'), tabs = document.getElementById('radar-tabs');
+  function kopf() {
+    var h1 = favs ? favs.offsetHeight : 0, h2 = tabs ? tabs.offsetHeight : 0;
+    document.documentElement.style.setProperty('--kopf1', h1 + 'px');
+    document.documentElement.style.setProperty('--kopf2', (h1 + h2) + 'px');
+  }
+  kopf(); window.addEventListener('resize', kopf);
+  if (window.ResizeObserver) { var ro = new ResizeObserver(kopf); if (favs) ro.observe(favs); if (tabs) ro.observe(tabs); }
 });
 </script>
 """
