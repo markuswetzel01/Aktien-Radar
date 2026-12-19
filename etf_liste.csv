@@ -1,0 +1,139 @@
+bereich,thema,isin,ticker,name,ter,groesse_mio,ausschuettung,replikation,auflage,r3j,r1j,basis
+Regionen,Welt,IE00B44Z5B48,SPYY.DE,State Street SPDR MSCI All Country World UCITS ETF USD Unhedged (Acc),0.12,18999.0,thesaurierend,Optimized sampling,13/05/2011,56.7,17.5,3 Jahre
+Regionen,Welt,IE0000QLH0G6,FTWD.DE,Invesco FTSE All-World UCITS ETF Dist,0.15,298.0,ausschüttend,Optimized sampling,26/06/2023,56.5,17.6,3 Jahre
+Regionen,Welt,IE00B6R52259,IUSQ.DE,iShares MSCI All Country World UCITS ETF USD (Acc),0.2,31491.0,thesaurierend,Optimized sampling,21/10/2011,56.1,17.5,3 Jahre
+Regionen,Welt,IE00B3RBWM25,VGWL.DE,Vanguard FTSE All-World UCITS ETF (USD) Distributing,0.14,23430.0,ausschüttend,Optimized sampling,22/05/2012,56.0,17.3,3 Jahre
+Regionen,Welt,LU1829220216,LYY0.DE,Amundi MSCI All Country World Swap UCITS ETF EUR Acc,0.45,2399.0,thesaurierend,Unfunded swap,05/09/2011,55.5,17.2,3 Jahre
+Regionen,USA,LU1829221024,LYMS.DE,Amundi Core Nasdaq-100 Swap UCITS ETF Acc,0.22,5838.0,thesaurierend,Unfunded swap,,68.7,20.9,3 Jahre
+Regionen,USA,IE00B53SZB19,SXRV.DE,iShares Nasdaq 100 UCITS ETF (Acc),0.3,26592.0,thesaurierend,Full replication,,67.9,20.9,3 Jahre
+Regionen,USA,IE0032077012,EQQQ.DE,Invesco EQQQ Nasdaq-100 UCITS ETF,0.3,12047.0,ausschüttend,Full replication,,67.9,20.8,3 Jahre
+Regionen,USA,DE000A0F5UF5,EXXT.DE,iShares Nasdaq 100 UCITS ETF (DE),0.3,5223.0,ausschüttend,Full replication,,67.3,20.7,3 Jahre
+Regionen,USA,LU0496786657,6TVM.DE,Amundi Core S&P 500 Swap UCITS ETF USD Dist,0.05,5038.0,ausschüttend,Unfunded swap,,62.0,17.7,3 Jahre
+Regionen,Europa,IE00BK5BQX27,VWCG.DE,Vanguard FTSE Developed Europe UCITS ETF (EUR) Accumulating,0.1,3322.0,thesaurierend,Full replication,23/07/2019,46.1,13.0,3 Jahre
+Regionen,Europa,LU2581375156,XSX7.DE,Xtrackers Stoxx Europe 600 UCITS ETF 1D,0.07,1489.0,ausschüttend,Full replication,08/03/2023,45.9,13.1,3 Jahre
+Regionen,Europa,LU0446734104,UIMA.DE,UBS Core MSCI Europe UCITS ETF EUR dis,0.06,1714.0,ausschüttend,Full replication,05/10/2009,45.5,13.2,3 Jahre
+Regionen,Europa,LU0274209237,XMEU.DE,Xtrackers MSCI Europe UCITS ETF 1C,0.12,7836.0,thesaurierend,Full replication,10/01/2007,45.1,13.1,3 Jahre
+Regionen,Europa,DE000A2QP4B6,EXIE.DE,iShares STOXX Europe 600 UCITS ETF (DE) EUR (Acc),0.2,1007.0,thesaurierend,Full replication,24/02/2023,45.1,12.9,3 Jahre
+Regionen,Deutschland,LU2611732046,C001.DE,Amundi Core DAX UCITS ETF Dist,0.08,1473.0,ausschüttend,Full replication,,48.4,4.7,3 Jahre
+Regionen,Deutschland,LU1349386927,XDDA.DE,Xtrackers DAX UCITS ETF 1D,0.09,173.0,ausschüttend,Full replication,,48.3,4.8,3 Jahre
+Regionen,Deutschland,FR0010655712,CG1G.DE,Amundi ETF DAX UCITS ETF,0.1,1378.0,thesaurierend,Full replication,,48.1,4.6,3 Jahre
+Regionen,Deutschland,LU2090062436,LDAX.DE,Amundi DAX II UCITS ETF Dist,0.15,77.0,ausschüttend,Full replication,,47.9,4.7,3 Jahre
+Regionen,Deutschland,DE000ETFL011,EL4A.DE,Deka DAX UCITS ETF,0.15,1850.0,thesaurierend,Full replication,,47.9,4.6,3 Jahre
+Regionen,Schwellenländer,IE00BMG6Z448,84X0.DE,iShares MSCI EM ex-China UCITS ETF USD (Acc),0.18,4452.0,thesaurierend,Full replication,26/04/2021,72.0,36.0,3 Jahre
+Regionen,Schwellenländer,LU2009202107,EMXC.DE,Amundi MSCI Emerging Ex China Swap UCITS ETF Acc,0.15,3595.0,thesaurierend,Unfunded swap,20/06/2019,71.0,35.6,3 Jahre
+Regionen,Schwellenländer,IE00B469F816,SPYM.DE,State Street SPDR MSCI Emerging Markets UCITS ETF USD,0.18,1892.0,thesaurierend,Full replication,13/05/2011,61.2,22.4,3 Jahre
+Regionen,Schwellenländer,LU2573966905,AE5A.DE,Amundi Core MSCI Emerging Markets Swap UCITS ETF Dist,0.14,5221.0,ausschüttend,Unfunded swap,24/03/2023,61.2,22.4,3 Jahre
+Regionen,Schwellenländer,LU1737652583,AEMD.DE,Amundi Core MSCI Emerging Markets UCITS ETF EUR Dist,0.18,1004.0,ausschüttend,Full replication,05/02/2018,61.1,22.7,3 Jahre
+Regionen,Japan,LU0839027447,XDJP.DE,Xtrackers Nikkei 225 UCITS ETF 1D,0.09,1784.0,ausschüttend,Full replication,,72.3,32.0,3 Jahre
+Regionen,Japan,IE00B52MJD48,SXRZ.DE,iShares Nikkei 225 UCITS ETF (Acc),0.48,514.0,thesaurierend,Full replication,,70.3,31.4,3 Jahre
+Regionen,Japan,DE000A0H08D2,EXX7.DE,iShares Nikkei 225 UCITS ETF (DE),0.51,236.0,ausschüttend,Full replication,,70.0,31.3,3 Jahre
+Regionen,Japan,IE00BPRCH686,SMLN.DE,Invesco JPX-Nikkei 400 UCITS ETF,0.19,167.0,thesaurierend,Unfunded swap,,58.9,24.4,3 Jahre
+Regionen,Japan,IE00B4L5YX21,EUNN.DE,iShares Core MSCI Japan IMI UCITS ETF,0.12,7099.0,thesaurierend,Optimized sampling,,56.7,22.5,3 Jahre
+Regionen,Asien-Pazifik,IE00B0M63730,IQQF.DE,iShares MSCI AC Far East ex-Japan UCITS ETF,0.74,1193.0,ausschüttend,Full replication,28/10/2005,79.4,25.4,3 Jahre
+Regionen,Asien-Pazifik,IE00B5L8K969,CEBL.DE,iShares MSCI EM Asia UCITS ETF (Acc),0.2,6840.0,thesaurierend,Full replication,06/08/2010,68.6,24.0,3 Jahre
+Regionen,Asien-Pazifik,IE00B9F5YL18,VGEJ.DE,Vanguard FTSE Developed Asia Pacific ex Japan UCITS ETF Distributing,0.15,1569.0,ausschüttend,Full replication,21/05/2013,68.1,36.9,3 Jahre
+Regionen,Asien-Pazifik,LU1681044480,AMEA.DE,Amundi MSCI Emerging Markets Asia UCITS ETF EUR (C),0.2,1559.0,thesaurierend,Unfunded swap,28/04/2011,68.1,24.5,3 Jahre
+Regionen,Asien-Pazifik,IE00B466KX20,SPYA.DE,State Street SPDR MSCI EM Asia UCITS ETF USD,0.55,1251.0,thesaurierend,Full replication,13/05/2011,66.4,24.7,3 Jahre
+Faktoren,Momentum,IE000TL3PL69,XWEM.DE,Xtrackers MSCI World Momentum ESG UCITS ETF,0.25,256.0,thesaurierend,Full replication,,69.6,18.1,3 Jahre
+Faktoren,Momentum,IE00BL25JP72,XDEM.DE,Xtrackers MSCI World Momentum UCITS ETF 1C,0.25,1886.0,thesaurierend,Full replication,,68.1,16.0,3 Jahre
+Faktoren,Momentum,IE00BP3QZ825,IS3R.DE,iShares Edge MSCI World Momentum Factor UCITS ETF (Acc),0.25,4572.0,thesaurierend,Optimized sampling,,68.0,16.1,3 Jahre
+Faktoren,Momentum,IE000L5NW549,CBUH.DE,iShares MSCI World Momentum Factor Advanced UCITS ETF USD (Acc),0.25,223.0,thesaurierend,Full replication,,63.3,21.7,3 Jahre
+Faktoren,Momentum,IE0001FQFU60,WMSE.DE,Amundi MSCI World Momentum Advanced UCITS ETF Acc,0.25,567.0,thesaurierend,Full replication,,,13.6,1 Jahr
+Faktoren,Value,IE00BL25JM42,XDEV.DE,Xtrackers MSCI World Value UCITS ETF 1C,0.25,3699.0,thesaurierend,Full replication,,90.9,39.5,3 Jahre
+Faktoren,Value,IE00BP3QZB59,IS3S.DE,iShares Edge MSCI World Value Factor UCITS ETF,0.25,5846.0,thesaurierend,Full replication,,89.7,38.8,3 Jahre
+Faktoren,Value,IE000LAUZQT6,XWEV.DE,Xtrackers MSCI World Value ESG UCITS ETF 1C,0.25,256.0,thesaurierend,Full replication,,74.0,27.3,3 Jahre
+Faktoren,Value,IE000H1H16W5,CBUI.DE,iShares MSCI World Value Factor Advanced UCITS ETF USD (Acc),0.25,1529.0,thesaurierend,Full replication,,70.8,26.8,3 Jahre
+Faktoren,Value,IE00B23LNQ02,PSWD.DE,Invesco RAFI All-World Fundamental Value UCITS ETF,0.39,457.0,ausschüttend,Optimized sampling,,64.2,23.4,3 Jahre
+Faktoren,Quality,IE0007HKA9K1,TOPB.DE,L&G Global Brands UCITS ETF USD Acc,0.39,50.0,thesaurierend,Full replication,,66.1,13.9,3 Jahre
+Faktoren,Quality,IE0003NQ0IY5,XWEQ.DE,Xtrackers MSCI World Quality ESG UCITS ETF 1C,0.25,241.0,thesaurierend,Full replication,,53.2,19.4,3 Jahre
+Faktoren,Quality,IE00BP3QZ601,IS3Q.DE,iShares Edge MSCI World Quality Factor UCITS ETF (Acc),0.25,5892.0,thesaurierend,Optimized sampling,,47.5,18.2,3 Jahre
+Faktoren,Quality,IE00BL25JL35,XDEQ.DE,Xtrackers MSCI World Quality UCITS ETF 1C,0.25,3009.0,thesaurierend,Full replication,,47.4,17.9,3 Jahre
+Faktoren,Quality,LU2439874319,C9DF.DE,Frankfurter UCITS ETF Modern Value,0.54,103.0,thesaurierend,Full replication,,37.0,15.3,3 Jahre
+Faktoren,Min. Volatility,IE000N42HDP2,LVLC.DE,Invesco Global Active Defensive ESG Equity UCITS ETF Acc,0.25,58.0,thesaurierend,Full replication,,52.1,17.5,3 Jahre
+Faktoren,Min. Volatility,IE00BKVL7778,MVEW.DE,iShares Edge MSCI World Minimum Volatility Advanced UCITS ETF USD (Acc),0.3,366.0,thesaurierend,Optimized sampling,,37.2,19.0,3 Jahre
+Faktoren,Min. Volatility,IE00BL25JN58,XDEB.DE,Xtrackers MSCI World Minimum Volatility UCITS ETF 1C,0.25,1546.0,thesaurierend,Full replication,,35.4,17.4,3 Jahre
+Faktoren,Min. Volatility,IE00B8FHGS14,IQQ0.DE,iShares Edge MSCI World Minimum Volatility UCITS ETF USD (Acc),0.3,2563.0,thesaurierend,Optimized sampling,,35.2,17.2,3 Jahre
+Faktoren,Min. Volatility,IE0001DKJVC2,WMMV.DE,Amundi MSCI World Minimum Volatility Advanced UCITS ETF Acc,0.25,657.0,thesaurierend,Full replication,,,18.6,1 Jahr
+Faktoren,Small Caps,IE00BF4RFH31,IUSN.DE,iShares MSCI World Small Cap UCITS ETF,0.35,8008.0,thesaurierend,Optimized sampling,,45.5,19.5,3 Jahre
+Faktoren,Small Caps,IE00BCBJG560,ZPRS.DE,State Street SPDR MSCI World Small Cap UCITS ETF USD Unhedged (Acc),0.45,1500.0,thesaurierend,Optimized sampling,,44.8,19.1,3 Jahre
+Faktoren,Small Caps,IE000T9EOCL3,CBUG.DE,iShares MSCI World Small Cap CTB Enhanced ESG UCITS ETF USD (Acc),0.35,436.0,thesaurierend,Optimized sampling,,43.1,19.7,3 Jahre
+Faktoren,Small Caps,IE000C692SN6,H41G.DE,HSBC MSCI World Small Cap Screened UCITS ETF USD (Acc),0.25,67.0,thesaurierend,Optimized sampling,,40.4,20.8,3 Jahre
+Faktoren,Small Caps,IE00BKSCBX74,UIMS.DE,UBS MSCI World Small Cap Socially Responsible UCITS ETF USD acc,0.23,671.0,thesaurierend,Full replication,,34.9,18.2,3 Jahre
+Branchen,Technologie,IE00BM67HT60,XDWT.DE,Xtrackers MSCI World Information Technology UCITS ETF 1C,0.25,5218.0,thesaurierend,Full replication,09/03/2016,79.5,22.2,3 Jahre
+Branchen,Technologie,IE00BYTRRD19,SPFT.DE,State Street SPDR MSCI World Technology UCITS ETF USD,0.3,1037.0,thesaurierend,Full replication,29/04/2016,79.4,22.0,3 Jahre
+Branchen,Technologie,LU0533033667,LYPG.DE,Amundi MSCI World Information Technology UCITS ETF EUR Acc,0.3,2561.0,thesaurierend,Unfunded swap,16/08/2010,78.5,21.8,3 Jahre
+Branchen,Technologie,IE000GEHNQU9,WELL.DE,Amundi S&P Global Information Technology ESG UCITS ETF DR EUR (D),0.18,61.0,ausschüttend,Full replication,20/09/2022,76.1,21.4,3 Jahre
+Branchen,Technologie,IE00BJ5JNY98,AYEW.DE,iShares MSCI World Information Technology Sector Advanced UCITS ETF USD (Dist),0.18,923.0,ausschüttend,Full replication,16/10/2019,69.8,20.7,3 Jahre
+Branchen,Gesundheit,IE00BM67HK77,XDWH.DE,Xtrackers MSCI World Health Care UCITS ETF 1C,0.25,4074.0,thesaurierend,Full replication,04/03/2016,34.9,23.0,3 Jahre
+Branchen,Gesundheit,IE00BYTRRB94,SPFS.DE,State Street SPDR MSCI World Health Care UCITS ETF USD,0.3,746.0,thesaurierend,Full replication,29/04/2016,34.8,23.0,3 Jahre
+Branchen,Gesundheit,LU0533033238,LYPE.DE,Amundi MSCI World Health Care UCITS ETF EUR Acc,0.3,942.0,thesaurierend,Unfunded swap,19/08/2010,34.6,23.1,3 Jahre
+Branchen,Gesundheit,IE0006FM6MI8,WELS.DE,Amundi S&P Global Health Care ESG UCITS ETF DR EUR (A),0.18,1066.0,thesaurierend,Full replication,20/09/2022,30.6,20.6,3 Jahre
+Branchen,Gesundheit,IE00BJ5JNZ06,CBUF.DE,iShares MSCI World Health Care Sector Advanced UCITS ETF USD (Dist),0.18,806.0,ausschüttend,Full replication,17/10/2019,27.0,23.5,3 Jahre
+Branchen,Finanzen,IE000ENYES77,WELY.DE,Amundi S&P Global Financials ESG UCITS ETF DR EUR (D),0.18,53.0,ausschüttend,Full replication,20/09/2022,73.7,12.0,3 Jahre
+Branchen,Finanzen,IE00BM67HL84,XDWF.DE,Xtrackers MSCI World Financials UCITS ETF 1C,0.25,1300.0,thesaurierend,Full replication,04/03/2016,70.8,11.9,3 Jahre
+Branchen,Finanzen,LU0533032859,LYPD.DE,Amundi MSCI World Financials UCITS ETF EUR Acc,0.3,124.0,thesaurierend,Unfunded swap,23/08/2010,70.1,12.0,3 Jahre
+Branchen,Industrie,IE00BM67HV82,XDWI.DE,Xtrackers MSCI World Industrials UCITS ETF 1C,0.25,1199.0,thesaurierend,Full replication,14/03/2016,52.5,15.7,3 Jahre
+Branchen,Industrie,IE000LTA2082,WELH.DE,Amundi S&P Global Industrials ESG UCITS ETF DR EUR (A),0.18,345.0,thesaurierend,Full replication,20/09/2022,48.3,17.3,3 Jahre
+Branchen,Energie,IE00BJ5JP105,5MVW.DE,iShares MSCI World Energy Sector UCITS ETF USD (Dist),0.18,1182.0,ausschüttend,Full replication,17/10/2019,56.3,45.3,3 Jahre
+Branchen,Energie,IE00BM67HM91,XDW0.DE,Xtrackers MSCI World Energy UCITS ETF 1C,0.25,1626.0,thesaurierend,Full replication,09/03/2016,56.2,45.5,3 Jahre
+Branchen,Energie,IE000J0LN0R5,WELN.DE,Amundi S&P Global Energy Carbon Reduced UCITS ETF DR EUR (A),0.18,325.0,thesaurierend,Full replication,20/09/2022,45.5,39.8,3 Jahre
+Branchen,Energie,IE00B6R51Z18,IS0D.DE,iShares Oil & Gas Exploration & Production UCITS ETF,0.55,302.0,thesaurierend,Full replication,16/09/2011,26.6,31.7,3 Jahre
+Branchen,Basiskonsum,IE00BM67HN09,XDWS.DE,Xtrackers MSCI World Consumer Staples UCITS ETF 1C,0.25,967.0,thesaurierend,Full replication,09/03/2016,33.1,20.5,3 Jahre
+Branchen,Basiskonsum,IE000ZIJ5B20,WELW.DE,Amundi S&P Global Consumer Staples ESG UCITS ETF DR EUR (A),0.18,265.0,thesaurierend,Full replication,20/09/2022,25.6,21.1,3 Jahre
+Branchen,Basiskonsum,IE00BJ5JP329,3SUE.DE,iShares MSCI World Consumer Staples Sector Advanced UCITS ETF USD (Dist),0.18,184.0,ausschüttend,Full replication,17/10/2019,23.1,19.0,3 Jahre
+Themen,Verteidigung,IE000OJ5TQP4,ASWC.DE,HANetf Future of Defence UCITS ETF,0.49,2987.0,thesaurierend,Full replication,,144.4,29.7,3 Jahre
+Themen,Verteidigung,IE000YYE6WK5,DFEN.DE,VanEck Defense UCITS ETF A,0.55,5841.0,thesaurierend,Full replication,,137.2,8.4,3 Jahre
+Themen,Verteidigung,IE000BRM9046,IVDF.DE,Invesco Defence Innovation UCITS ETF Acc,0.35,131.0,thesaurierend,Full replication,,,23.8,1 Jahr
+Themen,Verteidigung,IE000I7E6HL0,8RMY.DE,HANetf Future of European Defence Screened UCITS ETF Acc,0.39,154.0,thesaurierend,Full replication,,,17.3,1 Jahr
+Themen,Verteidigung,IE000NVDQXE1,FTGA.DE,First Trust Indxx Global Aerospace & Defence UCITS ETF Class A USD ACC,0.65,131.0,thesaurierend,Full replication,,,15.6,1 Jahr
+Themen,Medizin/Biotech,IE00BQ70R696,NBTK.DE,Invesco Nasdaq Biotech UCITS ETF,0.4,642.0,thesaurierend,Unfunded swap,,85.1,46.5,3 Jahre
+Themen,Medizin/Biotech,IE00BYXG2H39,2B70.DE,iShares Nasdaq US Biotechnology UCITS ETF,0.35,1410.0,thesaurierend,Optimized sampling,,84.8,46.1,3 Jahre
+Themen,Medizin/Biotech,IE00BM8R0N95,GN0M.DE,Global X Genomics & Biotechnology UCITS ETF,0.5,142.0,thesaurierend,Full replication,,46.3,54.9,3 Jahre
+Themen,Saubere Energie,IE000ROSD5J6,CEBT.DE,iShares Essential Metals Producers UCITS ETF USD (Acc),0.55,576.0,thesaurierend,Optimized sampling,,52.1,-5.0,3 Jahre
+Themen,Saubere Energie,FR0010524777,LYM9.DE,Amundi MSCI New Energy UCITS ETF Dist,0.6,796.0,ausschüttend,Full replication,,45.6,10.3,3 Jahre
+Themen,Saubere Energie,IE00BK5BCH80,RENW.DE,L&G Clean Energy UCITS ETF,0.49,427.0,thesaurierend,Full replication,,38.2,13.9,3 Jahre
+Themen,Saubere Energie,IE00B1XNHC34,IQQH.DE,iShares Global Clean Energy Transition UCITS ETF USD (Dist),0.65,2236.0,ausschüttend,Full replication,,2.8,1.9,3 Jahre
+Themen,Saubere Energie,IE00BLRB0242,G1CE.DE,Invesco Global Clean Energy UCITS ETF Acc,0.6,77.0,thesaurierend,Full replication,,-4.8,-2.2,3 Jahre
+Themen,Wasser,FR0010527275,LYM8.DE,Amundi MSCI Water UCITS ETF Dist,0.6,1589.0,ausschüttend,Full replication,,27.8,12.7,3 Jahre
+Themen,Wasser,IE00B1TXK627,IQQQ.DE,iShares Global Water UCITS ETF,0.65,1951.0,ausschüttend,Full replication,,27.1,10.8,3 Jahre
+Themen,Wasser,IE00BK5BC891,XMLC.DE,L&G Clean Water UCITS ETF,0.49,616.0,thesaurierend,Full replication,,25.7,10.0,3 Jahre
+Themen,Klimawandel,LU1048313891,UEF5.DE,UBS MSCI EM Socially Responsible UCITS ETF USD dis,0.24,1874.0,ausschüttend,Optimized sampling,,75.4,29.8,3 Jahre
+Themen,Klimawandel,DE000ETFL581,D6RP.DE,Deka MSCI World Climate Change ESG UCITS ETF,0.25,1811.0,ausschüttend,Full replication,,61.1,14.7,3 Jahre
+Themen,Klimawandel,IE000O5FBC47,ZPA5.DE,Amundi S&P 500 Climate Paris Aligned UCITS ETF Acc,0.07,1102.0,thesaurierend,Full replication,,59.4,18.1,3 Jahre
+Themen,Klimawandel,IE00BX7RRJ27,UBUT.DE,UBS Factor MSCI USA Quality Screened UCITS ETF USD dis,0.25,1058.0,ausschüttend,Full replication,,59.2,22.1,3 Jahre
+Themen,Klimawandel,IE000QQ8Z0D8,LYYB.DE,Amundi MSCI USA ESG Broad Transition UCITS ETF Dist,0.07,2683.0,ausschüttend,Full replication,,54.0,16.6,3 Jahre
+Themen,Halbleiter,IE00BMC38736,VVSM.DE,VanEck Semiconductor UCITS ETF,0.35,7343.0,thesaurierend,Full replication,,169.2,65.8,3 Jahre
+Themen,Halbleiter,IE000I8KRLL9,SEC0.DE,iShares MSCI Global Semiconductors UCITS ETF USD (Acc),0.35,5104.0,thesaurierend,Full replication,,161.9,70.5,3 Jahre
+Themen,Halbleiter,LU1900066033,LSMC.DE,Amundi MSCI Semiconductors UCITS ETF Acc,0.35,1723.0,thesaurierend,Full replication,,,40.1,1 Jahr
+Themen,Halbleiter,LU2023678282,DRUP.DE,Amundi Global Memory Chips UCITS ETF Acc,0.45,460.0,thesaurierend,Full replication,,,4.7,1 Jahr
+Themen,Künstliche Intelligenz,IE00BGV5VN51,XAIX.DE,Xtrackers Artificial Intelligence & Big Data UCITS ETF 1C,0.35,7596.0,thesaurierend,Full replication,,106.2,37.5,3 Jahre
+Themen,Künstliche Intelligenz,IE00BK5BCD43,XMLD.DE,L&G Artificial Intelligence UCITS ETF,0.49,1720.0,thesaurierend,Full replication,,102.7,43.3,3 Jahre
+Themen,Künstliche Intelligenz,IE00BDVPNG13,WTI2.DE,WisdomTree Artificial Intelligence UCITS ETF USD Acc,0.4,1095.0,thesaurierend,Full replication,,66.3,35.1,3 Jahre
+Themen,Künstliche Intelligenz,LU1861132840,GOAI.DE,Amundi MSCI Robotics & AI UCITS ETF Acc,0.4,1155.0,thesaurierend,Full replication,,63.1,29.9,3 Jahre
+Themen,Künstliche Intelligenz,IE00BLCHJB90,XB0T.DE,Global X Robotics & Artificial Intelligence UCITS ETF USD Accumulating,0.5,111.0,thesaurierend,Full replication,,11.9,-4.0,3 Jahre
+Themen,Robotik,IE00BYZK4552,2B76.DE,iShares Automation & Robotics UCITS ETF,0.4,4225.0,thesaurierend,Optimized sampling,,46.9,27.3,3 Jahre
+Themen,Robotik,IE00BMW3QX54,IROB.DE,L&G ROBO Global Robotics and Automation UCITS ETF,0.8,1369.0,thesaurierend,Full replication,,28.8,13.6,3 Jahre
+Themen,Cybersecurity,IE00BYPLS672,USPY.DE,L&G Cyber Security UCITS ETF,0.69,4883.0,thesaurierend,Full replication,,137.4,100.8,3 Jahre
+Themen,Cybersecurity,IE000ST40PX8,ES6Y.DE,L&G Cyber Security Innovation UCITS ETF USD Acc,0.49,54.0,thesaurierend,Full replication,,126.2,88.9,3 Jahre
+Themen,Cybersecurity,IE00BLPK3577,W1TB.DE,WisdomTree Cybersecurity UCITS ETF USD Acc,0.45,863.0,thesaurierend,Full replication,,112.4,104.7,3 Jahre
+Themen,Cybersecurity,IE00BF16M727,CBRS.DE,First Trust Nasdaq Cybersecurity UCITS ETF Acc,0.6,2033.0,thesaurierend,Full replication,,103.3,71.7,3 Jahre
+Themen,Cybersecurity,IE00BJXRZJ40,RCRS.DE,Rize Cybersecurity and Data Privacy UCITS ETF,0.45,153.0,thesaurierend,Full replication,,96.5,85.4,3 Jahre
+Themen,Uran,IE000M7V94E1,NUKL.DE,VanEck Uranium and Nuclear Technologies UCITS ETF A,0.55,1464.0,thesaurierend,Full replication,,58.7,-19.3,3 Jahre
+Themen,Uran,IE000NDWFGA5,URNU.DE,Global X Uranium UCITS ETF USD Accumulating,0.65,433.0,thesaurierend,Full replication,,13.5,-25.8,3 Jahre
+Themen,Uran,IE0005YK6564,U3O8.DE,HANetf Sprott Uranium Miners UCITS ETF Acc,0.85,287.0,thesaurierend,Full replication,,-7.9,-14.0,3 Jahre
+Themen,Uran,IE0003BJ2JS4,WNUC.DE,WisdomTree Uranium and Nuclear Energy UCITS ETF USD Unhedged Acc,0.45,206.0,thesaurierend,Full replication,,,-17.2,1 Jahr
+Geldmarkt & Rohstoffe,Geldmarkt,LU0290358497,XEON.DE,Xtrackers II EUR Overnight Rate Swap UCITS ETF 1C,0.1,24356.0,thesaurierend,Unfunded swap,,8.5,2.2,3 Jahre
+Geldmarkt & Rohstoffe,Geldmarkt,FR0010510800,L8I3.DE,Amundi EUR Overnight Return UCITS ETF Acc,0.1,3255.0,thesaurierend,Unfunded swap,,8.4,2.2,3 Jahre
+Geldmarkt & Rohstoffe,Geldmarkt,FR0010754200,18M1.DE,Amundi Euro Government Bond 0-6 M UCITS ETF Acc,0.14,981.0,thesaurierend,Full replication,,8.0,2.1,3 Jahre
+Geldmarkt & Rohstoffe,Geldmarkt,IE00B3BPCH51,PJEU.DE,Invesco Euro Cash 3 Months UCITS ETF Acc,0.09,216.0,thesaurierend,Optimized sampling,,7.9,1.8,3 Jahre
+Geldmarkt & Rohstoffe,Geldmarkt,IE0006BDZN36,BCFQ.DE,UBS EUR Overnight Rate SF UCITS ETF EUR acc,0.05,411.0,thesaurierend,Swap-based,,,2.7,1 Jahr
+Geldmarkt & Rohstoffe,Gold,XS2115336336,RM8U.DE,HANetf The Royal Mint Responsibly Sourced Physical Gold ETC,0.22,1334.0,,Physically backed,,123.3,123.3,3 Jahre
+Geldmarkt & Rohstoffe,Gold,IE00B579F325,8PSG.DE,Invesco Physical Gold ETC,0.12,24080.0,,Physically backed,,97.6,-6.8,3 Jahre
+Geldmarkt & Rohstoffe,Gold,DE000A0S9GB0,4GLD.DE,Xetra-Gold,0.0,19454.0,,Physically backed,,84.2,-6.7,3 Jahre
+Geldmarkt & Rohstoffe,Gold,IE00B4ND3602,PPFB.DE,iShares Physical Gold ETC,0.12,31763.0,,Physically backed,,83.5,-6.8,3 Jahre
+Geldmarkt & Rohstoffe,Gold,DE000A2T0VU5,XGDU.DE,Xtrackers IE Physical Gold ETC Securities,0.11,5335.0,,Physically backed,,83.5,-6.8,3 Jahre
+Geldmarkt & Rohstoffe,Rohstoffe breit,IE00BKY4W127,PCOM.DE,WisdomTree Broad Commodities UCITS ETF USD Unhedged Acc,0.19,364.0,thesaurierend,Physical & Synthetic,,47.4,32.3,3 Jahre
+Geldmarkt & Rohstoffe,Rohstoffe breit,IE00BDFL4P12,SXRS.DE,iShares Diversified Commodity Swap UCITS ETF,0.19,2032.0,thesaurierend,Unfunded swap,,47.3,31.8,3 Jahre
+Geldmarkt & Rohstoffe,Rohstoffe breit,IE00BF0BCP69,ETLF.DE,L&G All Commodities UCITS ETF,0.15,422.0,thesaurierend,Unfunded swap,,47.1,31.8,3 Jahre
+Geldmarkt & Rohstoffe,Rohstoffe breit,LU0249326488,M9SA.DE,Market Access Rogers International Commodity UCITS ETF,0.6,59.0,thesaurierend,Unfunded swap,,46.6,44.5,3 Jahre
+Geldmarkt & Rohstoffe,Rohstoffe breit,DE000A0H0728,EXXY.DE,iShares Diversified Commodity Swap UCITS ETF (DE),0.46,333.0,thesaurierend,Unfunded swap,,44.1,31.1,3 Jahre

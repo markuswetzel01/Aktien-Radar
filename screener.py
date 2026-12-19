@@ -131,6 +131,8 @@ def screener_html(df, indizes, spalten=None, parameter=None, p="scr", titel="Scr
         html = html.replace("liquide: el('scr-liquide').checked", "liquide: false")
     if not sterne:
         html = html.replace("#scr .stern{", "#scr .stern{display:none;")
+        html = html.replace("Klick auf Namen öffnet Yahoo, ☆ setzt Favorit, Klick auf Überschrift sortiert.",
+                            "Klick auf Namen öffnet Yahoo, Klick auf Überschrift sortiert. Tabelle seitlich scrollbar.")
     if p != "scr":
         html = (html.replace("#scr", "#" + p).replace('id="scr"', f'id="{p}"').replace("scr-", p + "-")
                 .replace("screener_aktuell", p + "_aktuell").replace("screener_sets", p + "_sets")

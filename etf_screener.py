@@ -31,7 +31,8 @@ PARAMETER = {
 
 REPLIKATION = {"full replication": "physisch (voll)", "optimized sampling": "physisch (optimiert)",
                "optimised sampling": "physisch (optimiert)", "unfunded swap": "synthetisch",
-               "funded swap": "synthetisch", "swap-based": "synthetisch"}
+               "funded swap": "synthetisch", "swap-based": "synthetisch",
+               "physically backed": "physisch hinterlegt", "synthetic": "synthetisch"}
 
 
 def _rendite(k, **versatz):
