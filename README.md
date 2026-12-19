@@ -61,3 +61,8 @@ Fine-grained tokens > Generate new token. Repository access: „Only select repo
 Permissions > Repository permissions > Contents: „Read and write“. Den Schlüssel (github_pat_…) im Reiter
 „Musterdepots“ unter „Speichern auf GitHub“ eintragen – auf jedem eigenen Gerät einmal. Er bleibt nur im Browser.
 Die Depots liegen dann in `musterdepots.json` (öffentlich lesbar); der wöchentliche Lauf liest sie nur.
+
+## Top & Flop
+
+Reiter „Top & Flop“: je 5 beste und schlechteste liquide Aktien und ETFs für Vorwoche, 3 Monate und seit Start
+der Screener (18.12.2026, `START` in `topflop.py`). Wird bei jedem Lauf neu berechnet.

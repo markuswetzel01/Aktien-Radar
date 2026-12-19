@@ -26,6 +26,7 @@ import yfinance as yf
 import etf_screener
 import depots
 import rechner
+import topflop
 import screener
 
 # ---------------- Einstellungen ----------------
@@ -391,7 +392,9 @@ def index_liste(name):
 
 def lade_block(tickers):
     """Schlusskurse und Volumen als zwei Tabellen (Spalten = Ticker)."""
-    daten = yf.download(tickers, period="1y", interval="1d", auto_adjust=True,
+    # mindestens 1 Jahr, bei Bedarf zurück bis zum Screener-Start (für "seit Start")
+    beginn = min(pd.Timestamp.now().normalize() - pd.Timedelta(days=370), pd.Timestamp(topflop.START) - pd.Timedelta(days=7))
+    daten = yf.download(tickers, start=beginn.strftime("%Y-%m-%d"), interval="1d", auto_adjust=True,
                         progress=False, threads=True, group_by="column")
     if daten is None or daten.empty:
         return pd.DataFrame(), pd.DataFrame()
@@ -486,6 +489,7 @@ def berechne(liste, kurs, vol, fx):
                        "Liquide": liquide,
                        "Abstand_200T": None if a200 is None else round(a200, 2),
                        "Abstand_52W_Hoch": round(h52, 2),
+                       "TF": topflop.renditen(k),
                        "Stand": k.index[-1].strftime("%d.%m.%Y")})
     df = pd.DataFrame(zeilen)
     if len(df):
@@ -645,7 +649,7 @@ def main():
                   if w in fx and pd.notna(n) and n else None)
     df["Marktkap_Mrd_EUR"] = mk
 
-    aus = df.drop(columns=["Aktien_Anzahl"]).copy()
+    aus = df.drop(columns=["Aktien_Anzahl", "TF"]).copy()
     aus["Indizes"] = aus["Indizes"].apply(", ".join)
     aus.to_csv(ORDNER / "aktien_radar.csv", index=False, sep=";", decimal=",", encoding="utf-8-sig")
 
@@ -682,6 +686,8 @@ def main():
         md_verlauf = {}
 
     stand = datetime.now().strftime("%d.%m.%Y %H:%M")
+    tf_aktien = [[z["Ticker"], z["Name"]] + [None if v is None else round(v, 2) for v in z["TF"]]
+                 for _, z in df[ist_aktie & df["Liquide"]].iterrows()]
     html = ["<!DOCTYPE html><html lang='de'><head><meta charset='utf-8'>",
             "<title>Aktien-Radar</title></head>",
             "<body style='font-family:Arial,sans-serif;max-width:1180px;margin:20px auto'>",
@@ -699,6 +705,7 @@ def main():
             SEITEN_JS, rechner.TABS_TEIL,
             "<section data-tab='aktien'>", screener_teil, "</section>",
             "<section data-tab='etf'>", etf_teil or "<p>ETF-Screener nicht verfügbar.</p>", "</section>",
+            "<section data-tab='topflop'>", topflop.html(tf_aktien, etf_screener.TOPFLOP, stand), "</section>",
             "<section data-tab='rechner'>", rechner.rechner_html(kurse_rechner), "</section>",
             "<section data-tab='depots'>", depots.depots_html(stand, datetime.now().strftime("%Y-%m-%d"), md_verlauf, md), "</section>",
             "<section data-tab='charts'><h2 id='charts'>Charts</h2>"]

@@ -266,7 +266,7 @@ TABS_TEIL = r"""
 #radar-tabs button.an{background:#fff;font-weight:bold;border-bottom:2px solid #fff}
 </style>
 <div id="radar-tabs">
-<button data-tab="aktien">Aktien-Screener</button><button data-tab="etf">ETF-Screener</button>
+<button data-tab="aktien">Aktien-Screener</button><button data-tab="etf">ETF-Screener</button><button data-tab="topflop">Top &amp; Flop</button>
 <button data-tab="rechner">Rechner</button><button data-tab="depots">Musterdepots</button><button data-tab="charts">Charts</button></div>
 <script>
 window.radarTab = function (name) {
@@ -282,7 +282,7 @@ document.querySelectorAll('#radar-tabs button').forEach(function (b) { b.onclick
 window.addEventListener('DOMContentLoaded', function () {
   var h = location.hash.replace('#', ''), gespeichert = null;
   try { gespeichert = localStorage.getItem('radar_tab'); } catch (e) {}
-  var namen = ['aktien', 'etf', 'rechner', 'depots', 'charts'];
+  var namen = ['aktien', 'etf', 'topflop', 'rechner', 'depots', 'charts'];
   var alt = { 'screener': 'aktien', 'etf-screener': 'etf' };
   h = alt[h] || h;
   radarTab(namen.indexOf(h) >= 0 ? h : (namen.indexOf(gespeichert) >= 0 ? gespeichert : 'aktien'));
