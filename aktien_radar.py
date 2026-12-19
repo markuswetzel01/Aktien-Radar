@@ -674,6 +674,12 @@ def main():
         if w in fx:
             kurse_rechner[z["Ticker"]] = {"n": z["Name"], "k": round(float(z["Kurs"]) / fx[w], 4), "t": "Aktie"}
     kurse_rechner.update(etf_screener.KURSE)
+    md = depots.lade_datei()
+    try:
+        md_verlauf = depots.auswerten(md, kurse_rechner, waehrung_von, eur_kurse)
+    except Exception as e:   # Depots dürfen die Seite nicht verhindern
+        print(f"Musterdepots: Auswertung übersprungen ({e})")
+        md_verlauf = {}
 
     stand = datetime.now().strftime("%d.%m.%Y %H:%M")
     html = ["<!DOCTYPE html><html lang='de'><head><meta charset='utf-8'>",
@@ -694,7 +700,7 @@ def main():
             "<section data-tab='aktien'>", screener_teil, "</section>",
             "<section data-tab='etf'>", etf_teil or "<p>ETF-Screener nicht verfügbar.</p>", "</section>",
             "<section data-tab='rechner'>", rechner.rechner_html(kurse_rechner), "</section>",
-            "<section data-tab='depots'>", depots.depots_html(stand), "</section>",
+            "<section data-tab='depots'>", depots.depots_html(stand, datetime.now().strftime("%Y-%m-%d"), md_verlauf, md), "</section>",
             "<section data-tab='charts'><h2 id='charts'>Charts</h2>"]
     for i, f in enumerate(teile):
         html.append(f.to_html(full_html=False, include_plotlyjs=(i == 0), post_script=KLICK_JS))

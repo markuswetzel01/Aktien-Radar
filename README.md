@@ -53,3 +53,11 @@ Reiter „Musterdepots“: 4 Depots (umbenennbar) mit je 200.000 € Start. Kauf
 Stückzahl eingeben; Kurs aus dem letzten Lauf. Verkaufen teilweise oder ganz, optional Ordergebühr und Vergleichs-ETF.
 Bei jedem Öffnen nach einem neuen Lauf wird ein Punkt im Wertverlauf gespeichert. Daten nur im Browser,
 „Depots übertragen“ für andere Geräte.
+
+### Musterdepots auf GitHub speichern
+
+Einmalig einen persönlichen Schlüssel anlegen: GitHub > Settings > Developer settings > Personal access tokens >
+Fine-grained tokens > Generate new token. Repository access: „Only select repositories“ > Aktien-Radar.
+Permissions > Repository permissions > Contents: „Read and write“. Den Schlüssel (github_pat_…) im Reiter
+„Musterdepots“ unter „Speichern auf GitHub“ eintragen – auf jedem eigenen Gerät einmal. Er bleibt nur im Browser.
+Die Depots liegen dann in `musterdepots.json` (öffentlich lesbar); der wöchentliche Lauf liest sie nur.
