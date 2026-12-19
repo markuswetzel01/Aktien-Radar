@@ -84,6 +84,7 @@ KLICK_JS = "radarInit(document.getElementById('{plot_id}'));"
 # Favoriten: werden im Browser gespeichert (pro Gerät) und mit Spur der letzten Wochen gezeichnet
 SEITEN_JS = r"""
 <style>
+.radar-zoom{margin:6px 0 2px;font-size:14px}.radar-zoom button{font-size:18px;min-width:44px;height:38px;margin-right:6px;border:1px solid #bbb;border-radius:8px;background:#f7f7f7;cursor:pointer}.radar-zoom button[data-z=null]{font-size:14px}.radar-zoom span{display:none;color:#666;margin-left:6px}.radar-zoom.an span{display:inline}
 #radar-favs{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid #ddd;padding:8px 4px;font-size:14px}
 #radar-favs .chip{display:inline-block;background:#fff6d6;border:1px solid #e0c060;border-radius:14px;padding:3px 6px 3px 10px;margin:2px}
 #radar-favs .chip button{border:0;background:none;font-size:15px;cursor:pointer;color:#933;padding:0 4px}
@@ -155,7 +156,24 @@ function radarInit(gd) {
     });
   });
   gd.on('plotly_click', function (d) { var c = d.points[0].customdata; if (c) radarKlick(c[1]); });
+  var leiste = document.createElement('div'); leiste.className = 'radar-zoom';
+  leiste.innerHTML = '<button type="button" data-z="rein" title="10 % hineinzoomen">+</button>' +
+    '<button type="button" data-z="raus" title="10 % herauszoomen">&minus;</button>' +
+    '<button type="button" data-z="null">Ganzes Bild</button>' +
+    '<span>Gezoomt: mit einem Finger oder der Maus verschieben</span>';
+  leiste.onclick = function (e) { var z = e.target.getAttribute('data-z'); if (z) radarZoom(gd, z); };
+  gd.parentNode.insertBefore(leiste, gd);
+  gd._zoomLeiste = leiste;
   RADAR_PLOTS.push(gd); radarZeichnen(gd);
+}
+function radarZoom(gd, wie) {
+  var bx = gd._xb, by = gd._yb, xa = gd._fullLayout.xaxis.range, ya = gd._fullLayout.yaxis.range;
+  if (wie === 'null') { Plotly.relayout(gd, { 'xaxis.range': bx.slice(), 'yaxis.range': by.slice(), dragmode: false }); gd._zoomLeiste.classList.remove('an'); return; }
+  var f = wie === 'rein' ? 0.9 : 1 / 0.9;
+  var cx = (xa[0] + xa[1]) / 2, cy = (ya[0] + ya[1]) / 2, hx = (xa[1] - xa[0]) / 2 * f, hy = (ya[1] - ya[0]) / 2 * f;
+  if (2 * hx >= (bx[1] - bx[0]) * 0.999) { radarZoom(gd, 'null'); return; }   // weiter raus als das ganze Bild geht nicht
+  Plotly.relayout(gd, { 'xaxis.range': [cx - hx, cx + hx], 'yaxis.range': [cy - hy, cy + hy], dragmode: 'pan' });
+  gd._zoomLeiste.classList.add('an');
 }
 function radarZeichnen(gd) {
   var weg = []; for (var i = gd._basis; i < gd.data.length; i++) weg.push(i);
@@ -176,7 +194,9 @@ function radarZeichnen(gd) {
                showlegend: false });
   });
   if (neu.length) Plotly.addTraces(gd, neu);
-  Plotly.relayout(gd, { 'xaxis.range': xr, 'yaxis.range': yr });
+  gd._xb = xr.slice(); gd._yb = yr.slice();
+  Plotly.relayout(gd, { 'xaxis.range': xr, 'yaxis.range': yr, dragmode: false });
+  if (gd._zoomLeiste) gd._zoomLeiste.classList.remove('an');
 }
 document.addEventListener('DOMContentLoaded', function () {
   var dl = document.createElement('datalist'); dl.id = 'radar-liste';
@@ -576,7 +596,8 @@ def chart(df, titel):
     fig.update_layout(
         title=dict(text=f"<b>{titel}: {n_auf} von {len(df)} im Aufwärtstrend</b>", font=dict(size=20)),
         template="plotly_white", width=BREITE, height=HOEHE, separators=",.",
-        legend=dict(orientation="h", y=-0.1), margin=dict(l=60, r=30, t=70, b=80))
+        legend=dict(orientation="h", y=-0.1), margin=dict(l=60, r=30, t=70, b=80),
+        dragmode=False)   # kein Zoom per Finger/Maus-Ziehen; Zoom über die Knöpfe +/−
     return fig
 
 
@@ -752,7 +773,8 @@ def main():
             "<section data-tab='depots'>", depots.depots_html(stand, datetime.now().strftime("%Y-%m-%d"), md_verlauf, md), "</section>",
             "<section data-tab='charts'><h2 id='charts'>Charts</h2>"]
     for i, f in enumerate(teile):
-        html.append(f.to_html(full_html=False, include_plotlyjs=(i == 0), post_script=KLICK_JS))
+        html.append(f.to_html(full_html=False, include_plotlyjs=(i == 0), post_script=KLICK_JS,
+                             config={"displayModeBar": False, "scrollZoom": False, "doubleClick": False}))
     if fehler:
         html.append("<h3>Übersprungen</h3><ul>" +
                     "".join(f"<li>{t}: {grund}</li>" for t, grund in fehler) + "</ul>")

@@ -234,7 +234,7 @@ function zeichnen(sz) {
   }), { margin: { t: 20, r: 10, b: 40, l: 70 }, xaxis: { title: 'Jahre ab heute' }, yaxis: { title: 'Depotwert €', tickformat: ',.0f' },
         shapes: [{ type: 'line', x0: Z.jahre, x1: Z.jahre, yref: 'paper', y0: 0, y1: 1, line: { dash: 'dot', color: '#888' } }],
         annotations: [{ x: Z.jahre, yref: 'paper', y: 1, text: 'Entnahme beginnt', showarrow: false, xanchor: 'left' }],
-        legend: { orientation: 'h' }, separators: ',.' }, { displayModeBar: false, responsive: true });
+        legend: { orientation: 'h' }, separators: ',.', dragmode: false }, { displayModeBar: false, responsive: true, scrollZoom: false, doubleClick: false });
 }
 window.rechnerZeichnen = rechnen;
 

@@ -395,7 +395,7 @@ function zeichnen(d, b) {
   var spuren = [{ x: x, y: y, name: d.name, mode: 'lines+markers', line: { color: '#1a5fb4', width: 3 } }];
   if (d.bench && bx.length) spuren.push({ x: bx, y: by, name: 'Vergleich (gleicher Startwert)', mode: 'lines', line: { color: '#888', dash: 'dot' } });
   Plotly.react('md-chart', spuren, { margin: { t: 20, r: 10, b: 50, l: 70 }, yaxis: { title: 'Gesamtwert €', tickformat: ',.0f' },
-    xaxis: { type: 'date', tickformat: '%d.%m.%y' }, legend: { orientation: 'h' }, separators: ',.' }, { displayModeBar: false, responsive: true });
+    xaxis: { type: 'date', tickformat: '%d.%m.%y' }, legend: { orientation: 'h' }, separators: ',.', dragmode: false }, { displayModeBar: false, responsive: true, scrollZoom: false, doubleClick: false });
 }
 
 el('wahl').onchange = function () { Z.aktiv = +this.value; speichern(); zeigen(); };
