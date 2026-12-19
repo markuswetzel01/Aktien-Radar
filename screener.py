@@ -131,8 +131,8 @@ def screener_html(df, indizes, spalten=None, parameter=None, p="scr", titel="Scr
         html = html.replace("liquide: el('scr-liquide').checked", "liquide: false")
     if not sterne:
         html = html.replace("#scr .stern{", "#scr .stern{display:none;")
-        html = html.replace("Klick auf Namen öffnet Yahoo, ☆ setzt Favorit, + übernimmt in Rechner oder Musterdepot, Klick auf Überschrift sortiert.",
-                            "Klick auf Namen öffnet Yahoo, + übernimmt in Rechner oder Musterdepot, Klick auf Überschrift sortiert. Tabelle seitlich scrollbar.")
+        html = html.replace("Klick auf Namen öffnet die Analyse-Seite (oben rechts wählbar), ☆ setzt Favorit, + übernimmt in Rechner oder Musterdepot, Klick auf Überschrift sortiert.",
+                            "Klick auf Namen öffnet die Analyse-Seite (oben rechts wählbar), + übernimmt in Rechner oder Musterdepot, Klick auf Überschrift sortiert. Tabelle seitlich scrollbar.")
     if p != "scr":
         html = (html.replace("#scr", "#" + p).replace('id="scr"', f'id="{p}"').replace("scr-", p + "-")
                 .replace("screener_aktuell", p + "_aktuell").replace("screener_sets", p + "_sets")
@@ -181,7 +181,7 @@ SCREENER_TEIL = r"""
 <textarea id="scr-text"></textarea><button id="scr-import">Übernehmen</button></div>
 </fieldset>
 <div class="leiste"><b id="scr-anzahl"></b> <button id="scr-csv">Treffer als CSV</button>
-<span style="color:#666">Klick auf Namen öffnet Yahoo, ☆ setzt Favorit, + übernimmt in Rechner oder Musterdepot, Klick auf Überschrift sortiert.</span></div>
+<span style="color:#666">Klick auf Namen öffnet die Analyse-Seite (oben rechts wählbar), ☆ setzt Favorit, + übernimmt in Rechner oder Musterdepot, Klick auf Überschrift sortiert.</span></div>
 <div class="tab"><table><thead id="scr-kopf"></thead><tbody id="scr-tab"></tbody></table></div>
 </div>
 <script>

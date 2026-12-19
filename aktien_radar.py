@@ -113,7 +113,7 @@ function radarText(s) { var d = document.createElement('span'); d.textContent = 
 function radarLeiste() {
   var f = radarFavs(), m = radarModus();
   var h = '<div class="modus"><b>Klick auf einen Punkt:</b> ' +
-          '<label><input type="radio" name="radar-modus"' + (m === 'yahoo' ? ' checked' : '') + ' onchange="radarModusSetzen(\'yahoo\')"> Yahoo-Seite &ouml;ffnen</label> ' +
+          '<label><input type="radio" name="radar-modus"' + (m === 'yahoo' ? ' checked' : '') + ' onchange="radarModusSetzen(\'yahoo\')"> Analyse-Seite &ouml;ffnen</label> ' +
           '<label><input type="radio" name="radar-modus"' + (m === 'favorit' ? ' checked' : '') + ' onchange="radarModusSetzen(\'favorit\')"> Favorit setzen / entfernen</label></div>' +
           '<b>Favoriten:</b> ';
   f.forEach(function (t) {
