@@ -152,7 +152,7 @@ function radarInit(gd) {
     (tr.customdata || []).forEach(function (c, i) {
       var h = RADAR_HIST[c[1]] || [], letzter = h[h.length - 1] || [null, null];
       var x = Number(voll.x[i]), y = Number(voll.y[i]);
-      gd._punkte[c[1]] = { x: isFinite(x) ? x : letzter[0], y: isFinite(y) ? y : letzter[1], name: c[0] };
+      gd._punkte[c[1]] = { x: isFinite(x) ? x : letzter[0], y: isFinite(y) ? y : letzter[1], name: c[0], kurs: c[4] || '–' };
     });
   });
   gd.on('plotly_click', function (d) { var c = d.points[0].customdata; if (c) radarKlick(c[1]); });
@@ -231,15 +231,17 @@ function radarZeichnen(gd) {
     var xs = h.map(function (q) { return q[0]; }), ys = h.map(function (q) { return q[1]; });
     xs.forEach(function (v) { xr[0] = Math.min(xr[0], v - 0.01); xr[1] = Math.max(xr[1], v + 0.03); });
     ys.forEach(function (v) { yr[0] = Math.min(yr[0], v - 0.01); yr[1] = Math.max(yr[1], v + 0.01); });
-    var wann = xs.map(function (v, i) { var w = xs.length - 1 - i; return w === 0 ? 'heute' : (w === 1 ? 'vor 1 Woche' : 'vor ' + w + ' Wochen'); });
+    var euro = function (v) { return v == null ? '–' : v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; };
+    var wann = xs.map(function (v, i) { var w = xs.length - 1 - i;
+      return (w === 0 ? 'heute' : (w === 1 ? 'vor 1 Woche' : 'vor ' + w + ' Wochen')) + ')<br>Kurs ' + (w === 0 ? p.kurs : euro(h[i][2])); });
     neu.push({ x: xs, y: ys, mode: 'lines+markers', line: { color: '#111', width: 2.5 },
                marker: { size: 6, color: '#111' }, text: wann, customdata: xs.map(function () { return [p.name, t]; }),
-               hovertemplate: '<b>' + p.name + '</b> (%{text})<br>RSL %{x:.3f}<br>Momentum %{y:.3f}<extra></extra>',
+               hovertemplate: '<b>' + p.name + '</b> (%{text}<br>RSL %{x:.3f}<br>Momentum %{y:.3f}<extra></extra>',
                showlegend: false });
     neu.push({ x: [p.x], y: [p.y], mode: 'markers+text', text: ['<b>' + p.name + '</b>'], textposition: 'top center',
                textfont: { size: 12, color: '#000' }, cliponaxis: false,
                marker: { symbol: 'star', size: 20, color: '#f1c40f', line: { color: '#000', width: 1.5 } },
-               customdata: [[p.name, t]], hovertemplate: '<b>' + p.name + '</b> (Favorit)<br>RSL %{x:.3f}<br>Momentum %{y:.3f}<extra></extra>',
+               customdata: [[p.name, t]], hovertemplate: '<b>' + p.name + '</b> (Favorit)<br>Kurs ' + p.kurs + '<br>RSL %{x:.3f}<br>Momentum %{y:.3f}<extra></extra>',
                showlegend: false });
   });
   if (neu.length) Plotly.addTraces(gd, neu);
@@ -547,6 +549,7 @@ def berechne(liste, kurs, vol, fx):
             fehler.append((t, f"letzter Kurs vom {k.index[-1]:%d.%m.%Y}"))
             continue
         letzter = float(k.iloc[-1])
+        teiler = fx.get(waehrung_von(t)) if waehrung_von(t) else None    # Einheiten je 1 EUR
         rsl = letzter / float(k.iloc[-RSL_TAGE:].mean())
         mom = letzter / float(k.iloc[-1 - MOMENTUM_TAGE])
 
@@ -575,11 +578,13 @@ def berechne(liste, kurs, vol, fx):
             kk = k.iloc[:len(k) - zurueck]
             if len(kk) > max(RSL_TAGE, MOMENTUM_TAGE + 1):
                 spur.append([round(float(kk.iloc[-1] / kk.iloc[-RSL_TAGE:].mean()), 4),
-                             round(float(kk.iloc[-1] / kk.iloc[-1 - MOMENTUM_TAGE]), 4)])
+                             round(float(kk.iloc[-1] / kk.iloc[-1 - MOMENTUM_TAGE]), 4),
+                             round(float(kk.iloc[-1]) / teiler, 2) if teiler else None])
         spuren[t] = spur
         zeilen.append({"Ticker": t, "Name": z["name"], "Region": z["region"], "Indizes": z["indizes"],
                        "RSL": round(rsl, 4), "Momentum": round(mom, 4),
                        "Quadrant": q, "Kurs": round(letzter, 2),
+                       "Kurs_EUR": round(letzter / teiler, 2) if teiler else None,
                        "Umsatz_Mio_EUR": None if umsatz is None else round(umsatz, 1),
                        "Liquide": liquide,
                        "Abstand_200T": None if a200 is None else round(a200, 2),
@@ -631,6 +636,8 @@ def chart(df, titel):
     y0, y1 = min(df["Momentum"].min(), 0.98) - 0.06 * dy, max(df["Momentum"].max(), 1.02) + 0.06 * dy
     df["_text"], df["_pos"] = labels_setzen(df, x0, x1, y0, y1)
     df["_umsatz"] = [f"{u:.1f}".replace(".", ",") + " Mio. EUR/Tag" if pd.notna(u) else "–" for u in df["Umsatz_Mio_EUR"]]
+    df["_kurs"] = [f"{k:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".") + " €" if pd.notna(k) else "–"
+                   for k in df.get("Kurs_EUR", pd.Series([None] * len(df), index=df.index))]
     fig = go.Figure()
     for q, farbe in QUADRANTEN.items():
         teil = df[df["Quadrant"] == q]
@@ -640,9 +647,9 @@ def chart(df, titel):
             text=teil["_text"].tolist(), textposition=teil["_pos"].tolist() or "middle right",
             textfont=dict(size=11), cliponaxis=False,
             marker=dict(size=8, color=farbe, line=dict(width=1, color="white")),
-            customdata=teil[["Name", "Ticker", "Region", "_umsatz"]].values,
+            customdata=teil[["Name", "Ticker", "Region", "_umsatz", "_kurs"]].values,
             hovertemplate="<b>%{customdata[0]}</b> (%{customdata[1]})<br>"
-                          "%{customdata[2]}<br>RSL %{x:.3f}<br>Momentum %{y:.3f}<br>"
+                          "%{customdata[2]}<br>Kurs %{customdata[4]}<br>RSL %{x:.3f}<br>Momentum %{y:.3f}<br>"
                           "Umsatz %{customdata[3]}<extra></extra>"))
     fig.add_vline(x=1, line_width=1.5, line_color="#222")
     fig.add_hline(y=1, line_width=1.5, line_color="#222")
