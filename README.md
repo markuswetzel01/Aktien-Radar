@@ -46,3 +46,10 @@ Anzahl und eigene Renditeannahme eintragen, dazu Cash, Sparrate, Jahre bis zur E
 Ergebnis in drei Szenarien (Annahme ±2 Prozentpunkte) mit Abgeltungsteuer, Teilfreistellung,
 Sparerpauschbetrag und Inflation. Startwerte sind neutrale Beispiele; eigene Eingaben bleiben nur im Browser,
 „Eingaben übertragen“ für andere Geräte.
+
+## Musterdepots
+
+Reiter „Musterdepots“: 4 Depots (umbenennbar) mit je 200.000 € Start. Kaufen über „+“ in den Screenern,
+Stückzahl eingeben; Kurs aus dem letzten Lauf. Verkaufen teilweise oder ganz, optional Ordergebühr und Vergleichs-ETF.
+Bei jedem Öffnen nach einem neuen Lauf wird ein Punkt im Wertverlauf gespeichert. Daten nur im Browser,
+„Depots übertragen“ für andere Geräte.

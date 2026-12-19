@@ -34,7 +34,7 @@ RECHNER_TEIL = r"""
 </style>
 <div id="rech">
 <h2 id="rechner">Rechner</h2>
-<p class="hinweis">Positionen übernimmst du im Aktien- oder ETF-Screener mit „+“ oder über die Suche unten.
+<p class="hinweis">Positionen übernimmst du im Aktien- oder ETF-Screener mit „+“ → Rechner oder über die Suche unten.
 Die Renditen sind deine Annahmen, keine Prognose. Keine Anlageberatung.
 Deine Eingaben werden nur in diesem Browser gespeichert, nicht auf der Seite.</p>
 
@@ -82,6 +82,7 @@ Deine Eingaben werden nur in diesem Browser gespeichert, nicht auf der Seite.</p
 <script>
 (function () {
 var KURSE = __KURSE__, KEY = 'rechner_v1', MEM = null;
+window.RADAR_KURSE = KURSE;
 // neutrale Beispielwerte – eigene Zahlen bleiben nur im Browser (Seite ist öffentlich)
 var STANDARD = { pos: [], cash: 10000, cashr: 6, cashtf: 30, spar: 500, sparr: 6, spartf: 30, jahre: 10,
                  netto: 1500, dauer: 20, entr: 4, infl: 2.5, dyn: false, pausch: 1000, steuer: 26.375 };
@@ -266,7 +267,7 @@ TABS_TEIL = r"""
 </style>
 <div id="radar-tabs">
 <button data-tab="aktien">Aktien-Screener</button><button data-tab="etf">ETF-Screener</button>
-<button data-tab="rechner">Rechner</button><button data-tab="charts">Charts</button></div>
+<button data-tab="rechner">Rechner</button><button data-tab="depots">Musterdepots</button><button data-tab="charts">Charts</button></div>
 <script>
 window.radarTab = function (name) {
   document.querySelectorAll('section[data-tab]').forEach(function (s) { s.style.display = s.dataset.tab === name ? '' : 'none'; });
@@ -275,12 +276,13 @@ window.radarTab = function (name) {
   if (history.replaceState) history.replaceState(null, '', '#' + name);
   if (name === 'charts' && window.Plotly) document.querySelectorAll('section[data-tab=charts] .js-plotly-plot').forEach(function (p) { Plotly.Plots.resize(p); });
   if (name === 'rechner' && window.rechnerZeichnen) window.rechnerZeichnen();
+  if (name === 'depots' && window.depotsZeigen) window.depotsZeigen();
 };
 document.querySelectorAll('#radar-tabs button').forEach(function (b) { b.onclick = function () { radarTab(b.dataset.tab); }; });
 window.addEventListener('DOMContentLoaded', function () {
   var h = location.hash.replace('#', ''), gespeichert = null;
   try { gespeichert = localStorage.getItem('radar_tab'); } catch (e) {}
-  var namen = ['aktien', 'etf', 'rechner', 'charts'];
+  var namen = ['aktien', 'etf', 'rechner', 'depots', 'charts'];
   var alt = { 'screener': 'aktien', 'etf-screener': 'etf' };
   h = alt[h] || h;
   radarTab(namen.indexOf(h) >= 0 ? h : (namen.indexOf(gespeichert) >= 0 ? gespeichert : 'aktien'));

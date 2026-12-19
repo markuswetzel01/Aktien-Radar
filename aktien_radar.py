@@ -24,6 +24,7 @@ import plotly.graph_objects as go
 import yfinance as yf
 
 import etf_screener
+import depots
 import rechner
 import screener
 
@@ -693,6 +694,7 @@ def main():
             "<section data-tab='aktien'>", screener_teil, "</section>",
             "<section data-tab='etf'>", etf_teil or "<p>ETF-Screener nicht verfügbar.</p>", "</section>",
             "<section data-tab='rechner'>", rechner.rechner_html(kurse_rechner), "</section>",
+            "<section data-tab='depots'>", depots.depots_html(stand), "</section>",
             "<section data-tab='charts'><h2 id='charts'>Charts</h2>"]
     for i, f in enumerate(teile):
         html.append(f.to_html(full_html=False, include_plotlyjs=(i == 0), post_script=KLICK_JS))
