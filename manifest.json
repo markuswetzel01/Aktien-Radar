@@ -1,0 +1,16 @@
+{
+  "name": "Deine Super-Finanz-App",
+  "short_name": "Finanz-App",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#14324f",
+  "lang": "de",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/icon-512-voll.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "icons/logo.svg", "sizes": "any", "type": "image/svg+xml"}
+  ]
+}

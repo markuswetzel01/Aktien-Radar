@@ -57,6 +57,8 @@ jobs:
           mkdir site
           cp aktien_radar.html site/index.html
           cp aktien_radar.csv site/aktien_radar.csv
+          cp manifest.json site/manifest.json
+          cp -r icons site/icons
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
