@@ -33,3 +33,8 @@ Nötig ist nur die ISIN; Thema, Name, TER (in %) und Fondsgröße (Mio. €) sin
 
 Das Xetra-Kürzel wird automatisch gesucht. Eigene ETFs stehen im Screener unter „Eigene ETFs“
 und, falls angegeben, zusätzlich in ihrem Thema. Die Seite wird nach dem Speichern neu gebaut (5–10 Minuten).
+
+Fehlende Angaben (Name, TER, Fondsgröße, Ausschüttung, Replikation) holt
+Actions > „ETF-Liste recherchieren“ > Run workflow > „Nur eigene ETFs ergänzen“ von justETF
+(eine Seite je ETF, nur bei manuellem Start). Selbst eingetragene Werte bleiben unverändert.
+„Alles neu“ recherchiert zusätzlich die Top 5 je Thema neu. Danach wird die Seite automatisch neu gebaut.

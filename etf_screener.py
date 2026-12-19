@@ -77,7 +77,7 @@ def eigene_dazu(liste):
         neu.append({"bereich": "Eigene", "thema": thema or EIGENE_THEMA, "isin": isin, "ticker": ticker,
                     "name": name, "ter": pd.to_numeric(e.get("ter", ""), errors="coerce"),
                     "groesse_mio": pd.to_numeric(e.get("groesse_mio", ""), errors="coerce"),
-                    "ausschuettung": "", "replikation": "",
+                    "ausschuettung": e.get("ausschuettung", ""), "replikation": e.get("replikation", ""),
                     "themen": [EIGENE_THEMA] + ([thema] if thema else [])})
     print(f"Eigene ETFs: {len(eigene)} in etf_eigene.csv, {len(neu)} neu hinzugefügt.")
     return pd.concat([liste, pd.DataFrame(neu)], ignore_index=True) if neu else liste

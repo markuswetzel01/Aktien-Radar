@@ -170,6 +170,71 @@ def renditen(tickers):
     return out
 
 
+EIGENE = ORDNER / "etf_eigene.csv"
+EIGENE_SPALTEN = ["isin", "thema", "name", "ter", "groesse_mio", "ausschuettung", "replikation"]
+PROFIL = "https://www.justetf.com/en-de/etf-profile.html?isin={}"
+
+
+def lesen(url):
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                      "(KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9"})
+    return urllib.request.urlopen(req, timeout=40).read().decode("utf-8")
+
+
+def profil(isin):
+    """Name, TER, Größe, Ausschüttung, Replikation von der justETF-Profilseite."""
+    html = lesen(PROFIL.format(isin))
+    p = _Tabellen()
+    p.feed(html)
+    daten = {}
+    for tab in p.tabellen:
+        for r in tab["zeilen"]:
+            if len(r) == 2:
+                daten.setdefault(r[0].strip().lower(), r[1].strip())
+    titel = re.search(r"<title>\s*([^|<]+?)\s*\|", html)
+    rep = daten.get("replication", "")
+    rep = re.search(r"\(([^)]+)\)", rep).group(1) if "(" in rep else rep
+    aus = daten.get("distribution policy", "")
+    return {
+        "name": titel.group(1).strip() if titel else "",
+        "ter": zahl(daten.get("total expense ratio")),
+        "groesse_mio": zahl(daten.get("fund size")),
+        "ausschuettung": {"Accumulating": "thesaurierend", "Distributing": "ausschüttend"}.get(aus, aus),
+        "replikation": rep,
+    }
+
+
+def eigene_ergaenzen():
+    """Fehlende Angaben in etf_eigene.csv von justETF nachtragen; eigene Einträge bleiben."""
+    if not EIGENE.exists():
+        return
+    df = pd.read_csv(EIGENE, dtype=str).fillna("")
+    for s in EIGENE_SPALTEN:
+        if s not in df.columns:
+            df[s] = ""
+    geaendert = 0
+    for i, z in df.iterrows():
+        isin = z["isin"].strip().upper()
+        luecken = [s for s in ["name", "ter", "groesse_mio", "ausschuettung", "replikation"] if not z[s].strip()]
+        if not isin or not luecken:
+            continue
+        try:
+            werte = profil(isin)
+        except Exception as e:
+            print(f"Eigener ETF {isin}: justETF-Profil nicht lesbar ({e})")
+            continue
+        for s in luecken:
+            if werte.get(s) not in (None, ""):
+                df.at[i, s] = str(werte[s])
+                geaendert += 1
+        print(f"Eigener ETF {isin}: ergänzt {', '.join(s for s in luecken if df.at[i, s])}")
+        time.sleep(1)
+    df[EIGENE_SPALTEN + [c for c in df.columns if c not in EIGENE_SPALTEN]].to_csv(EIGENE, index=False, encoding="utf-8")
+    print(f"Eigene ETFs: {geaendert} Angaben ergänzt.")
+
+
 def kern(name):
     """Name ohne Anteilsklasse, um Acc/Dist desselben Fonds nicht doppelt zu nehmen."""
     weg = r"\b(acc|dist|accumulating|distributing|inc|income|1c|1d|2c|a|d|c|usd|eur|gbp|unhedged|hedged|dr|ucits|etf)\b"
@@ -177,15 +242,14 @@ def kern(name):
 
 
 def main():
+    eigene_ergaenzen()
+    if "--nur-eigene" in sys.argv:
+        return
     zeilen = []
     xetra = xetra_liste()
     for bereich, thema, seite in THEMEN:
         try:
-            req = urllib.request.Request(URL.format(seite), headers={
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-                              "(KHTML, like Gecko) Chrome/124.0 Safari/537.36",
-                "Accept-Language": "en-US,en;q=0.9"})
-            etfs = tabelle_lesen(urllib.request.urlopen(req, timeout=40).read().decode("utf-8"))
+            etfs = tabelle_lesen(lesen(URL.format(seite)))
         except Exception as e:
             print(f"{thema}: Seite nicht lesbar ({e})")
             continue

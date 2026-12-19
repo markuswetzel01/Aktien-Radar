@@ -2,9 +2,18 @@ name: ETF-Liste recherchieren
 
 on:
   workflow_dispatch:       # nur manuell: GitHub > Actions > "ETF-Liste recherchieren" > Run workflow
+    inputs:
+      umfang:
+        description: "Was soll recherchiert werden?"
+        type: choice
+        default: "Nur eigene ETFs ergänzen"
+        options:
+          - "Nur eigene ETFs ergänzen"
+          - "Alles neu (Top 5 je Thema und eigene ETFs)"
 
 permissions:
-  contents: read
+  contents: write          # Ergebnis (etf_liste.csv / etf_eigene.csv) ins Repository speichern
+  actions: write           # danach die Radar-Seite neu bauen
 
 jobs:
   recherche:
@@ -18,8 +27,23 @@ jobs:
       - name: Pakete installieren
         run: pip install -r requirements.txt
       - name: Recherche
-        run: python etf_recherche.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: etf_liste
-          path: etf_liste.csv
+        run: |
+          if [ "${{ inputs.umfang }}" = "Nur eigene ETFs ergänzen" ]; then
+            python etf_recherche.py --nur-eigene
+          else
+            python etf_recherche.py
+          fi
+      - name: Ergebnis speichern und Seite neu bauen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add etf_liste.csv etf_eigene.csv
+          if git diff --cached --quiet; then
+            echo "Keine Änderungen."
+          else
+            git commit -m "ETF-Recherche: ${{ inputs.umfang }}"
+            git push
+            gh workflow run radar.yml --ref main
+          fi
