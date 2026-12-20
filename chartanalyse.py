@@ -169,7 +169,7 @@ TEIL = r"""
 #ca td.r{text-align:right;white-space:nowrap}
 #ca .gruen{color:#1a9e77}#ca .rot{color:#d64545}#ca .grau{color:#777;font-size:12px}
 #ca-sync{font-size:12px;padding:4px 8px;border-radius:6px;background:#f3f3f3}
-#ca-plot{width:100%;height:600px;overflow:hidden}
+#ca-plot{width:100%;height:600px;overflow:hidden;-webkit-user-select:none;user-select:none}
 #ca input,#ca textarea{max-width:100%}
 @media (max-width:700px){#ca-plot{height:520px}}
 </style>
@@ -207,7 +207,7 @@ TEIL = r"""
     </div>
   </div>
   <p class="grau">Automatische Mustererkennung nach festen Regeln; „Claude fragen“ öffnet Claude mit allen Daten dieses Charts
-  und bittet um eine neutrale Einschätzung. Keine Anlageberatung.</p>
+  und bittet um eine neutrale Einschätzung. Mit Apple Pencil zeichnest du direkt, der Finger verschiebt. Keine Anlageberatung.</p>
 </div>
 </div>
 <script>
@@ -514,6 +514,16 @@ $('ca-ladd').onclick = function () {
 };
 $('ca-notiz').oninput = function () { W(AKT).notiz = this.value; speichern(); };
 $('ca-claude').onclick = claudeFragen;
+// Apple Pencil (oder anderer Stift): zeichnet immer, der Finger verschiebt nur
+var STIFTDRUCK = false;
+function modus(m) { var gd = $('ca-plot'); if (gd._fullLayout) { gd._fullLayout.dragmode = m; gd.layout.dragmode = m; } }
+$('ca-plot').addEventListener('pointerdown', function (ev) {
+  if (ev.pointerType !== 'pen' || STIFT) return; STIFTDRUCK = true; modus('drawline');
+}, true);
+document.addEventListener('pointerup', function () {
+  if (!STIFTDRUCK) return; STIFTDRUCK = false; setTimeout(function () { if (!STIFT) modus('pan'); }, 60);
+}, true);
+document.addEventListener('pointercancel', function () { if (STIFTDRUCK) { STIFTDRUCK = false; if (!STIFT) modus('pan'); } }, true);
 var BEREIT = false;
 window.analyseZeigen = function () {
   if (!BEREIT) {

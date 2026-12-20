@@ -47,7 +47,7 @@ dazu die Zusatzwerte aus `chartanalyse.json` (z. B. Indizes). Tageskerzen mit GD
 Automatisch erkannt: Unterstützungen/Widerstände, Doppelboden/-top mit Nackenlinie, Trendlinien samt Ausbruch,
 MACD-Divergenz; daneben Kennzahlen aus den Screenern.
 
-Eigene Analyse: Linien zeichnen (✏️), waagerechte Linien per Preis, Notiz, automatische Teile ausblenden.
+Eigene Analyse: Linien zeichnen (✏️, mit Apple Pencil direkt – der Finger verschiebt nur), waagerechte Linien per Preis, Notiz, automatische Teile ausblenden.
 Gespeichert in `analysen.json` auf GitHub (gleicher Schlüssel wie bei den Musterdepots), ohne Schlüssel nur im Browser.
 
 „Claude fragen“ öffnet Claude mit allen Daten des Charts, der Kennzahlen und der eigenen Analyse und bittet um eine
