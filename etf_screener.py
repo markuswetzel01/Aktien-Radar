@@ -6,6 +6,7 @@ from pathlib import Path
 import pandas as pd
 import yfinance as yf
 
+import chartanalyse
 import screener
 import topflop
 
@@ -109,6 +110,7 @@ def etf_html(rsl_tage=130, momentum_tage=20):
     daten = yf.download(tickers, period="4y", interval="1d", auto_adjust=True,
                         progress=False, threads=True, group_by="column")
     kurs, vol = daten["Close"], daten["Volume"]
+    chartanalyse.merken(daten)
     zeilen, fehlt = [], []
     for _, z in liste.iterrows():
         t = z["ticker"]
@@ -155,6 +157,7 @@ def etf_html(rsl_tage=130, momentum_tage=20):
     if not zeilen:
         return ""
     df = pd.DataFrame(zeilen)
+    chartanalyse.fundamente(df, SPALTEN, typ="ETF")
     themen = list(dict.fromkeys(n for ts in liste["themen"] for n in ts if n != EIGENE_THEMA))
     if any(EIGENE_THEMA in ts for ts in liste["themen"]):
         themen = [EIGENE_THEMA] + themen

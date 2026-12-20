@@ -333,7 +333,7 @@ function verkaufen(j) {
 window.radarPlus = function (ticker, knopf) {
   var alt = document.getElementById('radar-plusmenue'); if (alt) alt.remove();
   var m = document.createElement('div'); m.id = 'radar-plusmenue';
-  var h = '<div class="titel">' + esc((K()[ticker] || {}).n || ticker) + '</div><div data-z="r">→ Rechner</div>';
+  var h = '<div class="titel">' + esc((K()[ticker] || {}).n || ticker) + '</div><div data-z="r">→ Rechner</div>' + (window.chartanalyseOeffnen ? '<div data-z="c">→ Chartanalyse</div>' : '');
   Z.depots.forEach(function (d, i) { h += '<div data-z="' + i + '">→ ' + esc(d.name) + ' <span class="hinweis">(' + pr(d.cash) + ' € Cash)</span></div>'; });
   m.innerHTML = h; document.body.appendChild(m);
   var r = knopf.getBoundingClientRect();
@@ -341,7 +341,7 @@ window.radarPlus = function (ticker, knopf) {
   m.querySelectorAll('div[data-z]').forEach(function (z) {
     z.onclick = function (ev) {
       ev.stopPropagation(); m.remove();
-      if (z.dataset.z === 'r') { if (window.rechnerHinzu) rechnerHinzu(ticker); } else kaufen(+z.dataset.z, ticker);
+      if (z.dataset.z === 'r') { if (window.rechnerHinzu) rechnerHinzu(ticker); } else if (z.dataset.z === 'c') chartanalyseOeffnen(ticker); else kaufen(+z.dataset.z, ticker);
     };
   });
   setTimeout(function () { document.addEventListener('click', function weg() { m.remove(); document.removeEventListener('click', weg); }); }, 0);

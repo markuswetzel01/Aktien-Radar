@@ -42,21 +42,18 @@ Actions > „ETF-Liste recherchieren“ > Run workflow > „Nur eigene ETFs erg�
 
 ## Chartanalyse
 
-Reiter „Chartanalyse“: Tageskerzen der letzten ca. 6 Monate mit GD 20/50/200 und MACD (12/26/9).
-Automatisch erkannt: Unterstützungen und Widerstände (mind. zweimal berührt), Doppelboden/Doppeltop
-mit Nackenlinie und Ungültigkeitsmarke, fallende/steigende Trendlinie samt Ausbruch, bullische und bärische
-MACD-Divergenz. Unter jedem Chart steht eine kurze Signalliste.
+Reiter „Chartanalyse“: jede Aktie und jeder ETF aus dem Radar (Suchfeld oder „+“ → Chartanalyse in den Screenern),
+dazu die Zusatzwerte aus `chartanalyse.json` (z. B. Indizes). Tageskerzen mit GD 20/50/200 und MACD, Zeitraum 3 M / 6 M / 1 J.
+Automatisch erkannt: Unterstützungen/Widerstände, Doppelboden/-top mit Nackenlinie, Trendlinien samt Ausbruch,
+MACD-Divergenz; daneben Kennzahlen aus den Screenern.
 
-Werte und eigene Markierungen in `chartanalyse.json`:
+Eigene Analyse: Linien zeichnen (✏️), waagerechte Linien per Preis, Notiz, automatische Teile ausblenden.
+Gespeichert in `analysen.json` auf GitHub (gleicher Schlüssel wie bei den Musterdepots), ohne Schlüssel nur im Browser.
 
-    "werte":   [{"ticker": "SPY", "name": "S&P 500 (SPY)"}, ...]
-    "manuell": {"SPY": {
-        "linien":  [{"preis": 745.67, "text": "Wochen-Widerstand", "farbe": "#7b2cbf", "strich": "dash"}],
-        "notizen": [{"datum": "2026-12-17", "preis": 687.76, "text": "2. Boden"}],
-        "aus":     ["niveaus", "doppelboden", "doppeltop", "trendlinie", "divergenz", "gd"]}}
+„Claude fragen“ öffnet Claude mit allen Daten des Charts, der Kennzahlen und der eigenen Analyse und bittet um eine
+neutrale Einschätzung (keine Empfehlung). Der Text wird zusätzlich in die Zwischenablage kopiert.
 
-`aus` blendet automatische Teile aus. Empfindlichkeit (Toleranzen, Zeitraum) oben in `chartanalyse.py`.
-Einzeln testen: `python chartanalyse.py SPY ^GDAXI` erzeugt `chartanalyse.html`.
+Kursdaten je Wert liegen nach dem Lauf in `ca/` (nur auf der Seite, nicht im Repository).
 
 ## Rechner
 

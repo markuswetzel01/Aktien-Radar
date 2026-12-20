@@ -495,13 +495,14 @@ def index_liste(name):
 def lade_block(tickers):
     """Schlusskurse und Volumen als zwei Tabellen (Spalten = Ticker)."""
     # mindestens 1 Jahr, bei Bedarf zurück bis zum Screener-Start (für "seit Start")
-    beginn = min(pd.Timestamp.now().normalize() - pd.Timedelta(days=370), pd.Timestamp(topflop.START) - pd.Timedelta(days=7))
+    beginn = min(pd.Timestamp.now().normalize() - pd.Timedelta(days=540), pd.Timestamp(topflop.START) - pd.Timedelta(days=7))
     daten = yf.download(tickers, start=beginn.strftime("%Y-%m-%d"), interval="1d", auto_adjust=True,
                         progress=False, threads=True, group_by="column")
     if daten is None or daten.empty:
         return pd.DataFrame(), pd.DataFrame()
     if not isinstance(daten.columns, pd.MultiIndex):  # einzelner Ticker, alte Version
         daten.columns = pd.MultiIndex.from_product([daten.columns, tickers[:1]])
+    chartanalyse.merken(daten)   # Kerzen für die Chartanalyse aufheben
     kurs = daten["Close"]
     vol = daten["Volume"] if "Volume" in daten.columns.get_level_values(0) else pd.DataFrame()
     return kurs, vol
@@ -865,6 +866,8 @@ def main():
                     "".join(f"<li>{t}: {grund}</li>" for t, grund in fehler) + "</ul>")
     html.append("</section>")
     try:   # Chartanalyse nach den Charts, damit Plotly schon geladen ist
+        typ = df["Region"].where(df["Region"].isin(KEINE_AKTIEN), "Aktie")
+        chartanalyse.fundamente(df.assign(Typ=typ), screener.SPALTEN, typ_spalte="Typ")
         analyse_teil = chartanalyse.teil_fuer_radar(include_plotlyjs=("cdn" if not teile else False))
     except Exception as e:   # darf die Seite nicht verhindern
         print(f"Chartanalyse übersprungen: {e}")
