@@ -27,6 +27,7 @@ import etf_screener
 import depots
 import rechner
 import topflop
+import chartanalyse
 import screener
 
 # ---------------- Einstellungen ----------------
@@ -862,7 +863,13 @@ def main():
     if fehler:
         html.append("<h3>Übersprungen</h3><ul>" +
                     "".join(f"<li>{t}: {grund}</li>" for t, grund in fehler) + "</ul>")
-    html.append("</section></body></html>")
+    html.append("</section>")
+    try:   # Chartanalyse nach den Charts, damit Plotly schon geladen ist
+        analyse_teil = chartanalyse.teil_fuer_radar(include_plotlyjs=("cdn" if not teile else False))
+    except Exception as e:   # darf die Seite nicht verhindern
+        print(f"Chartanalyse übersprungen: {e}")
+        analyse_teil = "<h2 id='analyse'>Chartanalyse</h2><p>Chartanalyse nicht verfügbar.</p>"
+    html.append("<section data-tab='analyse'>" + analyse_teil + "</section></body></html>")
     (ORDNER / "aktien_radar.html").write_text("\n".join(html), encoding="utf-8")
 
     print(f"Fertig: {len(df)} Werte ausgewertet, {len(fehler)} übersprungen.")

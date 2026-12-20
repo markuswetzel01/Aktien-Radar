@@ -40,6 +40,24 @@ Actions > „ETF-Liste recherchieren“ > Run workflow > „Nur eigene ETFs erg�
 (eine Seite je ETF, nur bei manuellem Start). Selbst eingetragene Werte bleiben unverändert.
 „Alles neu“ recherchiert zusätzlich die Top 5 je Thema neu. Danach wird die Seite automatisch neu gebaut.
 
+## Chartanalyse
+
+Reiter „Chartanalyse“: Tageskerzen der letzten ca. 6 Monate mit GD 20/50/200 und MACD (12/26/9).
+Automatisch erkannt: Unterstützungen und Widerstände (mind. zweimal berührt), Doppelboden/Doppeltop
+mit Nackenlinie und Ungültigkeitsmarke, fallende/steigende Trendlinie samt Ausbruch, bullische und bärische
+MACD-Divergenz. Unter jedem Chart steht eine kurze Signalliste.
+
+Werte und eigene Markierungen in `chartanalyse.json`:
+
+    "werte":   [{"ticker": "SPY", "name": "S&P 500 (SPY)"}, ...]
+    "manuell": {"SPY": {
+        "linien":  [{"preis": 745.67, "text": "Wochen-Widerstand", "farbe": "#7b2cbf", "strich": "dash"}],
+        "notizen": [{"datum": "2026-12-17", "preis": 687.76, "text": "2. Boden"}],
+        "aus":     ["niveaus", "doppelboden", "doppeltop", "trendlinie", "divergenz", "gd"]}}
+
+`aus` blendet automatische Teile aus. Empfindlichkeit (Toleranzen, Zeitraum) oben in `chartanalyse.py`.
+Einzeln testen: `python chartanalyse.py SPY ^GDAXI` erzeugt `chartanalyse.html`.
+
 ## Rechner
 
 Reiter „Rechner“: Positionen mit „+“ aus Aktien- oder ETF-Screener übernehmen (Kurs in EUR aus dem letzten Lauf),

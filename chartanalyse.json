@@ -1,0 +1,18 @@
+{
+  "werte": [
+    {"ticker": "SPY", "name": "S&P 500 (SPY)"},
+    {"ticker": "QQQ", "name": "Nasdaq-100 (QQQ)"},
+    {"ticker": "^GDAXI", "name": "DAX"},
+    {"ticker": "GC=F", "name": "Gold"},
+    {"ticker": "BTC-USD", "name": "Bitcoin"}
+  ],
+  "manuell": {
+    "SPY": {
+      "linien": [
+        {"preis": 745.67, "text": "Wochen-Widerstand", "farbe": "#7b2cbf", "strich": "dash"}
+      ],
+      "notizen": [],
+      "aus": []
+    }
+  }
+}

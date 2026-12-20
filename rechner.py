@@ -267,7 +267,7 @@ TABS_TEIL = r"""
 </style>
 <div id="radar-tabs">
 <button data-tab="aktien">Aktien-Screener</button><button data-tab="etf">ETF-Screener</button><button data-tab="topflop">Top &amp; Flop</button>
-<button data-tab="rechner">Rechner</button><button data-tab="depots">Musterdepots</button><button data-tab="charts">Charts</button>
+<button data-tab="rechner">Rechner</button><button data-tab="depots">Musterdepots</button><button data-tab="charts">Charts</button><button data-tab="analyse">Chartanalyse</button>
 <span style="margin-left:auto;align-self:center;font-size:13px">Analyse öffnen mit <select id="radar-link"></select></span></div>
 <script>
 window.radarTab = function (name) {
@@ -278,6 +278,7 @@ window.radarTab = function (name) {
   if (name === 'charts' && window.Plotly) document.querySelectorAll('section[data-tab=charts] .js-plotly-plot').forEach(function (p) { Plotly.Plots.resize(p); });
   if (name === 'rechner' && window.rechnerZeichnen) window.rechnerZeichnen();
   if (name === 'depots' && window.depotsZeigen) window.depotsZeigen();
+  if (name === 'analyse' && window.analyseZeigen) window.analyseZeigen();
 };
 document.querySelectorAll('#radar-tabs button').forEach(function (b) { b.onclick = function () { radarTab(b.dataset.tab); }; });
 (function () {
@@ -292,7 +293,7 @@ document.querySelectorAll('#radar-tabs button').forEach(function (b) { b.onclick
 window.addEventListener('DOMContentLoaded', function () {
   var h = location.hash.replace('#', ''), gespeichert = null;
   try { gespeichert = localStorage.getItem('radar_tab'); } catch (e) {}
-  var namen = ['aktien', 'etf', 'topflop', 'rechner', 'depots', 'charts'];
+  var namen = ['aktien', 'etf', 'topflop', 'rechner', 'depots', 'charts', 'analyse'];
   var alt = { 'screener': 'aktien', 'etf-screener': 'etf' };
   h = alt[h] || h;
   radarTab(namen.indexOf(h) >= 0 ? h : (namen.indexOf(gespeichert) >= 0 ? gespeichert : 'aktien'));
