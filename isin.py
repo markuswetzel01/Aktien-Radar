@@ -33,6 +33,11 @@ BOERSEN = {
 }
 
 
+# Von Hand ergänzt, weil Wikidata hier mehrdeutig ist
+ERGAENZT = {"GOOGL": "US02079K3059", "GOOG": "US02079K1079", "AVGO": "US11135F1012", "BRK-B": "US0846707026",
+            "CMCSA": "US20030N1019", "SHOP": "CA82509L1076", "HPQ": "US40434L1052", "MRVL": "US5738741041"}
+
+
 def gueltig(isin):
     """ISO 6166: 2 Buchstaben, 9 Zeichen, Prüfziffer (Luhn über die Zifferndarstellung)."""
     if not isinstance(isin, str) or len(isin) != 12 or not isin.isalnum():

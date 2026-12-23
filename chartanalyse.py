@@ -176,7 +176,7 @@ TEIL = r"""
 <div id="ca">
 <h2>Chartanalyse</h2>
 <div class="leiste">
-  <input id="ca-suche" type="search" list="ca-liste" placeholder="Aktie, ETF, Index suchen …" style="flex:1;min-width:220px" autocomplete="off">
+  <input id="ca-suche" type="search" list="ca-liste" placeholder="Aktie, ETF, Index oder ISIN suchen …" style="flex:1;min-width:220px" autocomplete="off">
   <datalist id="ca-liste"></datalist>
 </div>
 <div class="leiste" id="ca-schnell"></div>
@@ -487,6 +487,7 @@ $('ca-liste').innerHTML = LISTE.map(function (z) { return '<option value="' + es
 $('ca-suche').onchange = function () {
   var v = this.value.trim(), m = /\(([^()]+)\)\s*$/.exec(v), t = m ? m[1] : v.toUpperCase();
   if (NACH[t]) { oeffnen(t); return; }
+  var ii = LISTE.filter(function (z) { return radarIsinPasst(v, z[0]); }); if (ii.length) { oeffnen(ii[0][0]); return; }
   var q = v.toLowerCase(), treffer = LISTE.filter(function (z) { return z[1].toLowerCase().indexOf(q) >= 0 || z[0].toLowerCase() === q; });
   if (treffer.length) oeffnen(treffer[0][0]);
 };

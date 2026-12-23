@@ -87,6 +87,22 @@ function radarLink(t) {
   var name = (window.RADAR_NAMEN || {})[t] || (k && k.n) || t;
   return p[1](t, isin || name, isin, k && k.t === 'ETF');
 }
+function radarIsinPasst(q, t) {   // ab 6 Zeichen mit Ziffer: ISIN oder Teil davon (bei deutschen Werten auch die WKN)
+  q = String(q || '').replace(/\s/g, '').toUpperCase();
+  return /^[A-Z0-9]{6,12}$/.test(q) && /\d/.test(q) && ((window.RADAR_ISIN || {})[t] || '').indexOf(q) >= 0;
+}
+function radarFinden(s, werte) {   // Name (Kürzel), Kürzel mit/ohne Endung, ISIN oder Name -> Liste passender Kürzel
+  s = String(s || '').trim(); if (!s) return [];
+  var m = /\(([^()]+)\)\s*$/.exec(s); if (m && werte[m[1]]) return [m[1]];
+  var g = s.toUpperCase(), alle = Object.keys(werte); if (werte[g]) return [g];
+  var f = alle.filter(function (t) { return radarIsinPasst(s, t); }); if (f.length) return f;
+  f = alle.filter(function (t) { return t.split('.')[0] === g; }); if (f.length) return f;
+  return alle.filter(function (t) { var w = werte[t]; return String(w && w.n || w).toLowerCase().indexOf(s.toLowerCase()) >= 0; });
+}
+function radarNichtGefunden(s, treffer, werte) {
+  if (treffer.length > 1) return 'Mehrere Treffer. Bitte genauer eingeben, zum Beispiel das Kürzel:\n\n' + treffer.slice(0, 8).map(function (t) { return t + '  ' + (werte[t].n || werte[t]); }).join('\n') + (treffer.length > 8 ? '\n…' : '');
+  return /^[A-Za-z]{2}[A-Za-z0-9]{9}\d$/.test(String(s).replace(/\s/g, '')) ? 'Diese ISIN ist im Radar nicht hinterlegt. Bitte nach dem Namen suchen. Fehlt der Wert ganz, muss er erst in die Liste aufgenommen werden.' : 'Nicht gefunden. Bitte Name, Kürzel oder ISIN prüfen.';
+}
 </script>
 """
 KLICK_JS = "radarInit(document.getElementById('{plot_id}'));"
@@ -133,11 +149,12 @@ function radarLeiste() {
          '<button title="entfernen" onclick="radarUmschalten(\'' + t.replace(/'/g, '') + '\')">&#10005;</button></span>';
   });
   if (!f.length) h += '<span style="color:#777">noch keine &ndash; oben auf &bdquo;Favorit setzen&ldquo; stellen und Punkte anklicken, oder hier suchen</span> ';
-  h += ' <input id="radar-suche" list="radar-liste" placeholder="Name oder K&uuml;rzel hinzuf&uuml;gen">';
+  h += ' <input id="radar-suche" list="radar-liste" placeholder="Name, K&uuml;rzel oder ISIN">';
   if (f.length) h += ' <button onclick="radarSetzen([])">alle entfernen</button>';
   document.getElementById('radar-favs').innerHTML = h;
   document.getElementById('radar-suche').onchange = function () {
-    var m = this.value.match(/\(([^()]+)\)\s*$/), t = m ? m[1] : this.value.trim().toUpperCase();
+    var f = radarFinden(this.value, RADAR_NAMEN), t = f.length === 1 ? f[0] : null;
+    if (this.value.trim() && !t) { alert(radarNichtGefunden(this.value, f, RADAR_NAMEN)); return; }
     if (RADAR_NAMEN[t] && radarFavs().indexOf(t) < 0) radarUmschalten(t);
     this.value = '';
   };
@@ -895,6 +912,8 @@ def main():
         import isin as isin_modul
         rest = [t for t in df.loc[ist_aktie, "Ticker"] if t not in isin_karte]
         isin_karte.update(isin_modul.isins(rest))
+        for t, i in isin_modul.ERGAENZT.items():
+            isin_karte.setdefault(t, i)
     except Exception as e:
         print(f"ISIN-Suche übersprungen ({e})")
     tf_aktien = [[z["Ticker"], z["Name"]] + [None if v is None else round(v, 2) for v in z["TF"]]

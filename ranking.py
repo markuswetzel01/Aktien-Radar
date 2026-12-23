@@ -298,7 +298,7 @@ TEIL = r"""
 <div class="karten" id="rk-karten"></div>
 <div class="leiste"><label><span id="rk-glabel"></span> <select id="rk-gruppe"></select></label>
 <label id="rk-ixl">Index <select id="rk-index"></select></label>
-<input type="search" id="rk-suche" placeholder="Name oder Kürzel" aria-label="Suche">
+<input type="search" id="rk-suche" placeholder="Name, Kürzel oder ISIN" aria-label="Suche">
 <label><input type="checkbox" id="rk-sauber"> ohne Warnhinweise</label></div>
 <p class="hinweis" id="rk-info"></p>
 <div class="tab"><table class="haupt"><thead id="rk-kopf"></thead><tbody id="rk-tab"></tbody></table></div>
@@ -364,7 +364,7 @@ function zeigen() {
   var g = el('gruppe').value, ix = ART === 'a' ? el('index').value : '', s = el('suche').value.trim().toLowerCase(), sauber = el('sauber').checked;
   var z = D[ART].filter(function (x) {
     return (!g || (ART === 'a' ? x.g === g : x.ix.indexOf(g) >= 0)) && (!ix || x.ix.indexOf(ix) >= 0) &&
-           (!s || (x.n + ' ' + x.t).toLowerCase().indexOf(s) >= 0) && (!sauber || !x.w.length);
+           (!s || (x.n + ' ' + x.t).toLowerCase().indexOf(s) >= 0 || radarIsinPasst(s, x.t)) && (!sauber || !x.w.length);
   });
   var mit = z.filter(function (x) { return x.ab >= MIN && x.p != null; }), ohne = z.filter(function (x) { return mit.indexOf(x) < 0; });
   var rang = {}; mit.slice().sort(function (a, b) { return b.p - a.p; }).forEach(function (x, i) { rang[x.t + '|' + x.g] = i + 1; });

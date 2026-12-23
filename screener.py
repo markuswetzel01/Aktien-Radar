@@ -203,7 +203,7 @@ SCREENER_TEIL = r"""
 <label><input type="checkbox" id="scr-luecken"> Werte ohne Daten ausschließen</label>
 <label><input type="checkbox" id="scr-liquide" checked> nur liquide</label></div>
 <div class="par" id="scr-par"></div>
-<div class="leiste">Suche: <input id="scr-suche" placeholder="Name, Kürzel, Sektor" style="width:200px">
+<div class="leiste">Suche: <input id="scr-suche" placeholder="Name, Kürzel, ISIN, Sektor" style="width:230px">
 <button id="scr-export">Einstellungen übertragen</button></div>
 <div id="scr-transfer" style="display:none">Diesen Text auf dem anderen Gerät hier einfügen und „Übernehmen“ drücken:
 <textarea id="scr-text"></textarea><button id="scr-import">Übernehmen</button></div>
@@ -268,7 +268,7 @@ function filtern() {
   D.forEach(function (z) {
     if (!z[4].some(function (n) { return e.indizes.indexOf(n) >= 0; })) return;
     if (e.liquide && z[6 + SP.length] === 0) return;
-    if (such && (z[0] + ' ' + z[1] + ' ' + z[3]).toLowerCase().indexOf(such) < 0) return;
+    if (such && (z[0] + ' ' + z[1] + ' ' + z[3]).toLowerCase().indexOf(such) < 0 && !radarIsinPasst(such, z[0])) return;
     for (var k in e.filter) {
       var v = z[idx[k]], f = e.filter[k];
       if (v == null) { if (e.luecken) return; continue; }

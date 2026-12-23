@@ -60,7 +60,7 @@ TEIL = r"""
 <label style="flex-direction:row;align-items:center"><input type="checkbox" id="mk-diskret"> Beträge verbergen</label></div>
 <h3>Bestände</h3>
 <div class="tab"><table><thead><tr><th class="l">Name</th><th>Stück</th><th>Kaufkurs €</th><th>Kurs €</th><th>Wert €</th><th>seit Kauf</th><th>Anteil</th><th></th></tr></thead><tbody id="mk-pos"></tbody></table></div>
-<div class="leiste"><label>Aktie oder ETF<input class="breit" type="text" id="mk-suche" list="mk-liste" placeholder="Name oder Kürzel"></label><datalist id="mk-liste"></datalist>
+<div class="leiste"><label>Aktie oder ETF<input class="breit" type="text" id="mk-suche" list="mk-liste" placeholder="Name, Kürzel oder ISIN"></label><datalist id="mk-liste"></datalist>
 <label>Stück<input type="text" id="mk-stueck" inputmode="decimal"></label><label>Kaufkurs €<input type="text" id="mk-kauf" inputmode="decimal"></label>
 <button id="mk-dazu">Hinzufügen</button></div>
 <p class="hinweis" id="mk-info"></p>
@@ -250,14 +250,10 @@ function aendern(i) {
   if (!Z.pos.length) { Z.idx = Z.hoch = 100; Z.hochIso = ISO; Z.start = null; Z.n30 = Z.n40 = false; }
   einrichten(); sichern(); zeigen();
 }
-function finden(s) {
-  var m = /\(([^()]+)\)\s*$/.exec(s), t = m ? m[1] : s.trim(); if (K()[t]) return t; t = t.toUpperCase(); if (K()[t]) return t;
-  var n = s.trim().toLowerCase(), tr = n ? Object.keys(K()).filter(function (x) { return K()[x].n.toLowerCase().indexOf(n) >= 0; }) : [];
-  return tr.length === 1 ? tr[0] : null;
-}
+el('suche').onchange = function () { var f = radarFinden(el('suche').value, K()); if (f.length === 1) el('suche').value = K()[f[0]].n + ' (' + f[0] + ')'; };
 el('dazu').onclick = function () {
-  var t = finden(el('suche').value), a = zahl(el('stueck').value), k = zahl(el('kauf').value);
-  if (!t) { alert('Nicht eindeutig gefunden. Bitte einen Eintrag aus der Liste wählen.'); return; }
+  var f = radarFinden(el('suche').value, K()), t = f.length === 1 ? f[0] : null, a = zahl(el('stueck').value), k = zahl(el('kauf').value);
+  if (!t) { alert(radarNichtGefunden(el('suche').value, f, K())); return; }
   if (!a || !k) { alert('Bitte Stückzahl und Kaufkurs eintragen.'); return; }
   if (!Z.pos.length) { Z.start = ISO; Z.iso = ISO; Z.idx = Z.hoch = 100; Z.hochIso = ISO; }
   var p = Z.pos.filter(function (x) { return x.t === t; })[0];

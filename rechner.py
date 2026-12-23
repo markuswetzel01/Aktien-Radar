@@ -44,7 +44,7 @@ Deine Eingaben werden nur in diesem Browser gespeichert, nicht auf der Seite.</p
 <th title="Kaufwert für die Steuer; leer = heutiger Wert">Einstand €</th><th></th></tr></thead>
 <tbody id="rech-pos"></tbody>
 <tfoot><tr><th class="l">Summe</th><th></th><th></th><th id="rech-summe"></th><th id="rech-schnitt"></th><th colspan="3"></th></tr></tfoot></table>
-<div style="margin-top:6px">Hinzufügen: <input id="rech-suche" list="rech-liste" placeholder="Name oder Kürzel" style="width:260px;text-align:left">
+<div style="margin-top:6px">Hinzufügen: <input id="rech-suche" list="rech-liste" placeholder="Name, Kürzel oder ISIN" style="width:260px;text-align:left">
 <datalist id="rech-liste"></datalist> <button id="rech-dazu">Übernehmen</button>
 <button id="rech-frei">Freie Position</button></div>
 </fieldset>
@@ -147,9 +147,8 @@ var liste = '';
 Object.keys(KURSE).forEach(function (t) { liste += '<option value="' + esc(KURSE[t].n + ' (' + t + ')') + '">'; });
 el('liste').innerHTML = liste;
 el('dazu').onclick = function () {
-  var m = /\(([^()]+)\)\s*$/.exec(el('suche').value);
-  var t = m ? m[1] : el('suche').value.trim().toUpperCase();
-  if (KURSE[t]) { rechnerHinzu(t); el('suche').value = ''; } else alert('Nicht gefunden. Bitte aus der Liste wählen.');
+  var f = radarFinden(el('suche').value, KURSE);
+  if (f.length === 1) { rechnerHinzu(f[0]); el('suche').value = ''; } else alert(radarNichtGefunden(el('suche').value, f, KURSE));
 };
 el('frei').onclick = function () {
   var n = prompt('Name der Position (z. B. Immobilienfonds, Festgeld):'); if (!n) return;
