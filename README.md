@@ -93,3 +93,7 @@ Die Daten kommen weiterhin von Yahoo und justETF.
 ## Ranking
 
 `ranking.py` bewertet Dividendenaktien und ETFs mit je 100 Punkten (Reiter „Ranking“). Grenzen und Gewichte stehen in den Funktionen `aktie()` und `etfs()`, die Regeln zeigt die Seite selbst an. Fehlende Werte werden nicht als 0 gezählt, unter 70 % Datenabdeckung gibt es keinen Rang.
+
+## Mein Depot
+
+`mein_depot.py`: echte Bestände mit Krisen-Ampel (Rückgang vom Höchststand, bereinigt um Käufe und Verkäufe). Die Bestände liegen nur im Browser und werden nie ins Repository geschrieben; Übertragung auf andere Geräte per Sicherungstext.

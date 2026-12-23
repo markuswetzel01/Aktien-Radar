@@ -28,6 +28,7 @@ import depots
 import rechner
 import topflop
 import chartanalyse
+import mein_depot
 import ranking
 import screener
 
@@ -925,6 +926,7 @@ def main():
             "<section data-tab='ranking'>", ranking_teil, "</section>",
             "<section data-tab='topflop'>", topflop.html(tf_aktien, etf_screener.TOPFLOP, stand), "</section>",
             "<section data-tab='rechner'>", rechner.rechner_html(kurse_rechner), "</section>",
+            "<section data-tab='meindepot'>", mein_depot.html(stand, datetime.now().strftime("%Y-%m-%d")), "</section>",
             "<section data-tab='depots'>", depots.depots_html(stand, datetime.now().strftime("%Y-%m-%d"), md_verlauf, md), "</section>",
             "<section data-tab='charts'><h2 id='charts'>Charts</h2>"]
     for i, f in enumerate(teile):
