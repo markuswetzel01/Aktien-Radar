@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Ranking: Dividendenaktien und ETFs mit je 100 Punkten.
+"""Ranking: Dividendenaktien, günstig bewertete Aktien und ETFs mit je 100 Punkten.
 
 Jeder Bereich besteht aus Teilpunkten. Fehlt ein Wert, zählt er nicht als 0, sondern fällt heraus:
 Die Punkte werden auf die vorhandenen Daten hochgerechnet und die Abdeckung wird angezeigt.
@@ -17,6 +17,8 @@ MIN_RENDITE = 1.0         # darunter gilt eine Aktie nicht als Dividendenwert
 
 AKTIEN_BEREICHE = [("st", "Dividendenstärke", 20), ("wa", "Dividendenwachstum", 20), ("si", "Sicherheit", 25),
                     ("qu", "Qualität", 20), ("be", "Bewertung", 15)]
+GUENSTIG_BEREICHE = [("pr", "Preis", 50), ("fi", "Firma", 30), ("ku", "Kursverlauf", 20)]
+MIN_PREIS = 25            # Preis-Punkte (von 50), ab denen eine Aktie als günstig bewertet gilt
 ETF_BEREICHE = [("ko", "Kosten", 25), ("re", "Rendite 3 Jahre", 25), ("sc", "Schwankung", 25),
                 ("gr", "Größe & Handel", 15), ("tr", "Trend", 10)]
 FINANZ = ("bank", "insurance", "capital markets", "mortgage", "financial conglomerates")
@@ -31,6 +33,8 @@ def rohdaten(tk, info):
     d = {"fcf": z("freeCashflow"), "schuld": z("totalDebt"), "cash": z("totalCash"), "ebitda": z("ebitda"),
          "opm": z("operatingMargins"), "aq": z("payoutRatio"), "fw": info.get("financialCurrency") or "",
          "br": info.get("industry") or ""}
+    a, alle = z("sharesOutstanding"), z("impliedSharesOutstanding")   # mehrere Aktiengattungen: Börsenwert der ganzen Firma
+    d["fa"] = round(alle / a, 4) if a and alle and 1 < alle / a < 20 else 1
     if z("trailingAnnualDividendYield") or z("dividendYield"):
         d["hist"] = historie(tk.history(period="11y", interval="1d", auto_adjust=False))
     return d
@@ -203,6 +207,89 @@ def aktien(df, roh, fx):
     return [a for a in aus if a]
 
 
+# ---------- Günstig bewertet ----------
+def _finanz(roh):
+    return any(x in ((roh or {}).get("br") or "").lower() for x in FINANZ)
+
+
+def _kennzahlen(z, roh, fx):
+    """Firmenwert/EBITDA und freier Cashflow in % des Börsenwerts, alles in Euro."""
+    roh = roh or {}
+    mk, kurs = _zahl(z.get("Marktkap_Mrd_EUR")), fx.get(roh.get("fw"))
+    if not mk or not kurs:
+        return None, None
+    mk = mk * 1e9 * (roh.get("fa") or 1)
+    ev = None
+    if None not in (roh.get("schuld"), roh.get("cash"), roh.get("ebitda")):
+        ev = (mk + (roh["schuld"] - roh["cash"]) / kurs) / (roh["ebitda"] / kurs) if roh["ebitda"] > 0 else -1.0
+    return ev, (roh["fcf"] / kurs / mk * 100 if roh.get("fcf") is not None else None)
+
+
+def guenstig_aktie(z, roh, kgv_branche, fx):
+    roh, warn, T = roh or {}, [], []
+    fk, kgv, kbv, roe = (_zahl(z.get(f)) for f in ("KGV_erw", "KGV", "KBV", "EK_Rendite"))
+    uw, gw = _zahl(z.get("Umsatzwachstum")), _zahl(z.get("Gewinnwachstum"))
+    om = roh["opm"] * 100 if roh.get("opm") is not None else None
+    vs = fk / kgv_branche if fk and fk > 0 and kgv_branche else None
+    ev, fcf = _kennzahlen(z, roh, fx)
+    verlust = fk is not None and fk <= 0
+    kt = "Verlust erwartet" if verlust else fmt(fk)
+    vt = "keine Daten" if vs is None else f"{fmt(vs, 2)}-fach"
+    if _finanz(roh):
+        T.append(("pr", "Erwartetes KGV", kt, 0.0 if verlust else linear(fk, 16, 6, 17), 17))
+        T.append(("pr", "Erwartetes KGV ggü. Branche", vt, 0.0 if verlust else linear(vs, 1.2, 0.6, 13), 13))
+        q = kbv / (roe / 10) if kbv and kbv > 0 and roe and roe > 0 else None   # KBV je 10 % Eigenkapitalrendite
+        T.append(("pr", "KBV je 10 % Eigenkapitalrendite", fmt(q, 2), linear(q, 1.5, 0.7, 20), 20))
+        T.append(("fi", "Eigenkapitalrendite", fmt(roe, 1, " %"), linear(roe, 5, 16, 18), 18))
+    else:
+        T.append(("pr", "Erwartetes KGV", kt, 0.0 if verlust else linear(fk, 22, 8, 12), 12))
+        T.append(("pr", "Erwartetes KGV ggü. Branche", vt, 0.0 if verlust else linear(vs, 1.2, 0.6, 13), 13))
+        T.append(("pr", "Freier Cashflow / Börsenwert", fmt(fcf, 1, " %"), linear(fcf, 1, 9, 13), 13))
+        T.append(("pr", "Firmenwert / EBITDA", "EBITDA negativ" if ev is not None and ev <= 0 else fmt(ev, 1),
+                  0.0 if ev is not None and ev <= 0 else linear(ev, 18, 6, 12), 12))
+        nd = None
+        if None not in (roh.get("schuld"), roh.get("cash"), roh.get("ebitda")):
+            nd = (roh["schuld"] - roh["cash"]) / roh["ebitda"] if roh["ebitda"] > 0 else 99.0
+        T.append(("fi", "Eigenkapitalrendite", fmt(roe, 1, " %"), linear(roe, 5, 20, 8), 8))
+        T.append(("fi", "Operative Marge", fmt(om, 1, " %"), linear(om, 3, 20, 7), 7))
+        T.append(("fi", "Nettoschulden / EBITDA", "EBITDA negativ" if nd == 99.0 else fmt(nd, 1), linear(nd, 4, 1, 8), 8))
+        if nd is not None and nd > 4:
+            warn.append("hohe Schulden")
+        if fcf is not None and fcf < 0:
+            warn.append("freier Cashflow negativ")
+    T.append(("fi", "Umsatzwachstum (letztes Quartal)", fmt(uw, 1, " %"), linear(uw, -5, 8, 12 if _finanz(roh) else 7), 12 if _finanz(roh) else 7))
+    rsl, a200 = _zahl(z.get("RSL")), _zahl(z.get("Abstand_200T"))
+    T.append(("ku", "RSL", fmt(rsl, 2), linear(rsl, 0.9, 1.05, 10), 10))
+    T.append(("ku", "Abstand zur 200-Tage-Linie", fmt(a200, 1, " %"), linear(a200, -10, 5, 10), 10))
+    if gw is not None and gw < -15:
+        warn.append("Gewinn zuletzt deutlich gefallen")
+    if kgv and kgv > 0 and fk and 0 < fk < kgv * 0.5:
+        warn.append("KGV beruht auf stark steigenden Gewinnerwartungen")
+    if gw is not None and gw > 80:
+        warn.append("Gewinn zuletzt sprunghaft gestiegen: bei zyklischen Firmen wirkt die Aktie dann oft zu günstig")
+    if rsl is not None and rsl < 0.9:
+        warn.append("Kurs fällt noch deutlich")
+    gesamt, je, ab = zusammen(T, GUENSTIG_BEREICHE)
+    return {"t": z["Ticker"], "n": z["Name"], "g": z.get("Sektor") or "ohne Branche", "ix": list(z["Indizes"]),
+            "p": gesamt, "b": je, "ab": ab, "r": None if fk is None or fk <= 0 else round(fk, 1), "w": warn, "d": [list(x) for x in T]}
+
+
+def guenstig(df, roh, fx):
+    """Nur Aktien, die beim Preis mindestens die Hälfte der Punkte holen; je Firma nur ein Eintrag."""
+    df = df[df["Liquide"].astype(bool)]
+    fk = pd.to_numeric(df["KGV_erw"], errors="coerce")
+    med = fk[fk > 0].groupby(df["Sektor"].fillna("")).agg(["median", "count"])
+    med = {s: m["median"] for s, m in med.iterrows() if m["count"] >= 5 and s}
+    aus, namen = [], set()
+    for z in (z for _, z in df.sort_values("Umsatz_Mio_EUR", ascending=False).iterrows()):
+        a = guenstig_aktie(z, roh.get(z["Ticker"]), med.get(z.get("Sektor")), fx)
+        if a["p"] is None or a["b"][0] is None or a["b"][0] < MIN_PREIS or z["Name"] in namen:
+            continue
+        namen.add(z["Name"])
+        aus.append(a)
+    return aus
+
+
 # ---------- ETFs ----------
 def risiko(k):
     """k: Tagesschlusskurse. Schwankung p. a. und größter Rückgang über 3 Jahre (nur bei voller Historie)."""
@@ -255,10 +342,10 @@ def etfs(zeilen, eigene="Eigene ETFs"):
 
 
 # ---------- Seite ----------
-def html(aktien_liste, etf_liste, stand):
+def html(aktien_liste, guenstig_liste, etf_liste, stand):
     def paket(x):
         return json.dumps(x, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    return (TEIL.replace("__AKTIEN__", paket(aktien_liste)).replace("__ETFS__", paket(etf_liste))
+    return (TEIL.replace("__AKTIEN__", paket(aktien_liste)).replace("__ETFS__", paket(etf_liste)).replace("__GUENSTIG__", paket(guenstig_liste)).replace("__BG__", paket(GUENSTIG_BEREICHE)).replace("__MINPREIS__", str(MIN_PREIS))
             .replace("__BA__", paket(AKTIEN_BEREICHE)).replace("__BE__", paket(ETF_BEREICHE))
             .replace("__MIN__", str(MIN_ABDECKUNG)).replace("__STAND__", paket(stand)))
 
@@ -294,7 +381,7 @@ TEIL = r"""
 </style>
 <div id="rk">
 <h2>Ranking</h2>
-<div class="wahl"><button data-a="a">Dividendenaktien</button><button data-a="e">ETFs</button></div>
+<div class="wahl"><button data-a="a">Dividendenaktien</button><button data-a="g">Günstig bewertet</button><button data-a="e">ETFs</button></div>
 <div class="karten" id="rk-karten"></div>
 <div class="leiste"><label><span id="rk-glabel"></span> <select id="rk-gruppe"></select></label>
 <label id="rk-ixl">Index <select id="rk-index"></select></label>
@@ -307,9 +394,16 @@ TEIL = r"""
 </div>
 <script>
 (function () {
-var D = { a: __AKTIEN__, e: __ETFS__ }, B = { a: __BA__, e: __BE__ }, MIN = __MIN__, STAND = __STAND__;
-var F = ['#1f77b4', '#1a9850', '#b8960c', '#7b5ea7', '#d9483b'], ART = 'a', SORT = -1, AUF = false, ZAHL = 50, OFFEN = {};
+var D = { a: __AKTIEN__, e: __ETFS__, g: __GUENSTIG__ }, B = { a: __BA__, e: __BE__, g: __BG__ }, MIN = __MIN__, STAND = __STAND__;
+var F = ['#1f77b4', '#1a9850', '#b8960c', '#7b5ea7', '#d9483b'], ART = 'a', SORT = -1, AUF = false, ZAHL = 100, OFFEN = {};
+var LETZTE = { a: ['Div.-Rendite', ' %'], e: ['Rendite 3 J.', ' %'], g: ['KGV erw.', ''] };
 var REGELN = {
+  g: '<p>Aufgenommen sind liquide Aktien, die beim Preis mindestens __MINPREIS__ von 50 Punkten holen. „Günstig bewertet“ heißt nicht „kaufen“: Viele Aktien sind aus gutem Grund billig und bleiben es lange.</p><ul>' +
+     '<li><b>Preis:</b> erwartetes KGV 12 P. (8 = voll, 22 = 0), erwartetes KGV ggü. Median der Branche 13 P., freier Cashflow zum Börsenwert 13 P. (9 % = voll, 1 % = 0), Firmenwert / EBITDA 12 P. (6 = voll, 18 = 0)</li>' +
+     '<li><b>Firma:</b> Eigenkapitalrendite 8 P., operative Marge 7 P., Nettoschulden / EBITDA 8 P., Umsatzwachstum 7 P.</li>' +
+     '<li><b>Kursverlauf:</b> RSL 10 P. (0,90 = 0, 1,05 = voll), Abstand zur 200-Tage-Linie 10 P. Fallende Kurse kosten Punkte, weil billige Aktien oft noch billiger werden.</li>' +
+     '<li><b>Banken und Versicherer:</b> erwartetes KGV 17 P., ggü. Branche 13 P., Kurs-Buchwert je 10 % Eigenkapitalrendite 20 P., Eigenkapitalrendite 18 P., Umsatzwachstum 12 P.</li></ul>' +
+     '<p>Das erwartete KGV beruht auf Schätzungen von Analysten. Bei zyklischen Firmen (Rohstoffe, Autos, Chemie, Halbleiter) wirkt es gerade in guten Jahren oft zu günstig.</p>',
   a: '<p>Aufgenommen sind liquide Aktien ab 1 % Dividendenrendite.</p><ul>' +
      '<li><b>Dividendenstärke:</b> Rendite 14 P. (1 % = 0, 5 % = voll, über 7 % wieder weniger), Rendite ggü. eigenem Schnitt der letzten Jahre 6 P.</li>' +
      '<li><b>Dividendenwachstum:</b> 5 Jahre 8 P., ca. 10 Jahre 6 P. (je 10 % pro Jahr = voll), Erhöhungen minus Kürzungen 6 P.</li>' +
@@ -332,12 +426,12 @@ function auswahl(sel, werte, alle) {
   sel.innerHTML = (alle ? '<option value="">' + alle + '</option>' : '') + werte.map(function (w) { return '<option value="' + esc(w) + '">' + esc(w) + '</option>'; }).join('');
 }
 function wechseln(a) {
-  ART = a; SORT = -1; AUF = false; ZAHL = 50; OFFEN = {};
+  ART = a; SORT = -1; AUF = false; ZAHL = 100; OFFEN = {};
   document.querySelectorAll('#rk .wahl button').forEach(function (b) { b.classList.toggle('an', b.dataset.a === a); });
   el('karten').innerHTML = B[a].map(function (b, i) { return '<div class="karte" style="--f:' + F[i] + '"><b>' + b[2] + '</b>' + esc(b[1]) + '</div>'; }).join('');
-  el('glabel').textContent = a === 'a' ? 'Branche' : 'Thema';
-  el('ixl').style.display = a === 'a' ? '' : 'none';
-  if (a === 'a') { auswahl(el('gruppe'), gruppen('g').sort(), 'Alle'); auswahl(el('index'), gruppen('ix').sort(), 'Alle'); }
+  el('glabel').textContent = a !== 'e' ? 'Branche' : 'Thema';
+  el('ixl').style.display = a !== 'e' ? '' : 'none';
+  if (a !== 'e') { auswahl(el('gruppe'), gruppen('g').sort(), 'Alle'); auswahl(el('index'), gruppen('ix').sort(), 'Alle'); }
   else auswahl(el('gruppe'), gruppen('ix'), 'Alle Themen');
   el('regeln').innerHTML = REGELN[a] + '<p>Fehlen Werte, wird auf die vorhandenen Punkte hochgerechnet. Unter ' + MIN + ' % Datenabdeckung gibt es keinen Rang.</p>';
   zeigen();
@@ -351,7 +445,7 @@ function zeile(z, rang) {
     '<td><button class="kn plus" data-t="' + esc(z.t) + '" title="In Rechner oder Musterdepot" aria-label="' + esc(z.n) + ' übernehmen">+</button></td>' +
     '<td class="l"><b>' + pr(z.p, 0) + '</b><span class="bal">' + bal + '</span></td>';
   z.b.forEach(function (p) { h += '<td>' + pr(p, 0) + '</td>'; });
-  h += '<td>' + pr(z.r, 1) + ' %</td><td>' + z.ab + ' %</td></tr>';
+  h += '<td>' + pr(z.r, 1) + LETZTE[ART][1] + '</td><td>' + z.ab + ' %</td></tr>';
   if (OFFEN[z.t + '|' + z.g]) {
     h += '<tr><td colspan="' + (6 + z.b.length) + '"><div class="detail">' + B[ART].map(function (b, i) {
       return '<div style="--f:' + F[i] + '"><b>' + esc(b[1]) + '</b>' + z.d.filter(function (d) { return d[0] === b[0]; }).map(function (d) {
@@ -361,16 +455,16 @@ function zeile(z, rang) {
   return h;
 }
 function zeigen() {
-  var g = el('gruppe').value, ix = ART === 'a' ? el('index').value : '', s = el('suche').value.trim().toLowerCase(), sauber = el('sauber').checked;
+  var g = el('gruppe').value, ix = ART !== 'e' ? el('index').value : '', s = el('suche').value.trim().toLowerCase(), sauber = el('sauber').checked;
   var z = D[ART].filter(function (x) {
-    return (!g || (ART === 'a' ? x.g === g : x.ix.indexOf(g) >= 0)) && (!ix || x.ix.indexOf(ix) >= 0) &&
+    return (!g || (ART !== 'e' ? x.g === g : x.ix.indexOf(g) >= 0)) && (!ix || x.ix.indexOf(ix) >= 0) &&
            (!s || (x.n + ' ' + x.t).toLowerCase().indexOf(s) >= 0 || radarIsinPasst(s, x.t)) && (!sauber || !x.w.length);
   });
   var mit = z.filter(function (x) { return x.ab >= MIN && x.p != null; }), ohne = z.filter(function (x) { return mit.indexOf(x) < 0; });
   var rang = {}; mit.slice().sort(function (a, b) { return b.p - a.p; }).forEach(function (x, i) { rang[x.t + '|' + x.g] = i + 1; });
   function sort(a, b) { var x = wert(a), y = wert(b); if (x == null) return 1; if (y == null) return -1; return AUF ? x - y : y - x; }
   mit.sort(sort); ohne.sort(sort);
-  var sp = [['Punkte', -1]].concat(B[ART].map(function (b, i) { return [b[1], i]; })).concat([[ART === 'a' ? 'Div.-Rendite' : 'Rendite 3 J.', -2]]);
+  var sp = [['Punkte', -1]].concat(B[ART].map(function (b, i) { return [b[1], i]; })).concat([[LETZTE[ART][0], -2]]);
   el('kopf').innerHTML = '<tr><th style="cursor:default">Rang</th><th class="l" style="cursor:default">Name</th><th style="cursor:default"></th>' + sp.map(function (c, i) {
     return '<th data-s="' + c[1] + '"' + (i ? '' : ' class="l"') + '>' + esc(c[0]) + (SORT === c[1] ? (AUF ? ' ▲' : ' ▼') : '') + '</th>'; }).join('') + '<th style="cursor:default">Daten</th></tr>';
   el('kopf').querySelectorAll('th[data-s]').forEach(function (th) { th.onclick = function () { var k = +th.dataset.s; if (SORT === k) AUF = !AUF; else { SORT = k; AUF = false; } zeigen(); }; });
@@ -380,15 +474,15 @@ function zeigen() {
   el('tab').innerHTML = h || '<tr><td colspan="11" class="l hinweis">Keine Treffer.</td></tr>';
   el('mehr').style.display = mit.length > ZAHL ? '' : 'none';
   el('info').textContent = mit.length + ' mit Rang, ' + ohne.length + ' ohne Rang · ' + (ART === 'e' && !g ? 'Punkte für Rendite und Schwankung gelten ggü. dem eigenen Thema, nicht ggü. allen ETFs' : 'Rang gilt innerhalb der Auswahl') + ' · Stand: ' + STAND +
-    ' · Sortierhilfe, keine Renditeprognose und keine Anlageberatung. Zeile antippen zeigt die Teilpunkte.';
+    (ART === 'g' ? ' · Günstig bewertet heißt nicht automatisch kaufenswert' : '') + ' · Sortierhilfe, keine Renditeprognose und keine Anlageberatung. Zeile antippen zeigt die Teilpunkte.';
   el('tab').querySelectorAll('tr.z').forEach(function (tr) { tr.onclick = function (ev) {
     if (ev.target.closest('a')) return; var t = tr.dataset.t; OFFEN[t] = !OFFEN[t]; zeigen(); }; });
   el('tab').querySelectorAll('.plus').forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation();
     if (window.radarPlus) radarPlus(b.dataset.t, b); else if (window.rechnerHinzu) rechnerHinzu(b.dataset.t); }; });
 }
 document.querySelectorAll('#rk .wahl button').forEach(function (b) { b.onclick = function () { wechseln(b.dataset.a); }; });
-['gruppe', 'index', 'sauber'].forEach(function (i) { el(i).onchange = function () { ZAHL = 50; zeigen(); }; });
-el('suche').oninput = function () { ZAHL = 50; zeigen(); };
+['gruppe', 'index', 'sauber'].forEach(function (i) { el(i).onchange = function () { ZAHL = 100; zeigen(); }; });
+el('suche').oninput = function () { ZAHL = 100; zeigen(); };
 el('mehr').onclick = function () { ZAHL += 100; zeigen(); };
 wechseln('a');
 window.rankingNeu = zeigen;

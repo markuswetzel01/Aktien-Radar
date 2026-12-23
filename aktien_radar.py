@@ -921,7 +921,7 @@ def main():
     try:
         roh = screener.ranking_rohdaten()
         fx_rk = {**eur_kurse({(r or {}).get("fw") for r in roh.values()} - set(fx) - {"", None}), **fx}
-        ranking_teil = ranking.html(ranking.aktien(df[ist_aktie], roh, fx_rk), etf_screener.RANKING, stand)
+        ranking_teil = ranking.html(ranking.aktien(df[ist_aktie], roh, fx_rk), ranking.guenstig(df[ist_aktie], roh, fx_rk), etf_screener.RANKING, stand)
     except Exception as e:   # Ranking darf die Seite nicht verhindern
         print(f"Ranking übersprungen: {e}")
         ranking_teil = "<h2>Ranking</h2><p>Ranking nicht verfügbar.</p>"

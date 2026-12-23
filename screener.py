@@ -21,7 +21,7 @@ CACHE = ORDNER / "fundamental_cache.json"
 PARAMETER = ORDNER / "screener_parameter.json"
 
 FUND_MAX_ALTER_TAGE = 7   # Fundamentaldaten höchstens so alt, sonst neu laden
-FUND_VERSION = 2         # erhöhen, wenn neue Felder dazukommen: Cache wird dann einmal neu geladen
+FUND_VERSION = 3         # erhöhen, wenn neue Felder dazukommen: Cache wird dann einmal neu geladen
 FUND_THREADS = 2          # parallele Abrufe bei Yahoo (höher = schneller, aber Sperrgefahr)
 
 # Yahoo-Feld -> (eigener Name, Faktor)
