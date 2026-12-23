@@ -109,8 +109,12 @@ def aktie(z, roh, kgv_sektor, fx):
     h, warn = roh.get("hist"), []
     info_r = _zahl(z.get("Div_Rendite"))
     rendite = h["ttm"] if h and h["ttm"] else info_r
-    if h and info_r and rendite and not 0.1 < rendite / info_r < 10:   # Einheitenfehler
-        h, rendite = None, info_r
+    if h and info_r and rendite and not 0.1 < rendite / info_r < 10:
+        # Einheitenfehler bei Yahoo: In London (Pence) ist meist der Info-Wert um Faktor 100 zu klein
+        if not (rendite / info_r >= 10 and 0.1 < rendite < 20):
+            h, rendite = None, info_r
+    elif not h and info_r and str(z["Ticker"]).endswith((".L", ".JO")) and info_r < 0.2:
+        rendite = info_r * 100
     if rendite is None or rendite < MIN_RENDITE:
         return None
     T = []
