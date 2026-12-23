@@ -232,6 +232,11 @@ def guenstig_aktie(z, roh, kgv_branche, fx):
     om = roh["opm"] * 100 if roh.get("opm") is not None else None
     vs = fk / kgv_branche if fk and fk > 0 and kgv_branche else None
     ev, fcf = _kennzahlen(z, roh, fx)
+    if fcf is not None and fcf > 25 and not _finanz(roh):   # unplausibel, z. B. Autobanken oder Einmaleffekte: nicht werten
+        fcf = None
+        warn.append("Cashflow-Wert von Yahoo unplausibel hoch, nicht gewertet")
+    if fk is not None and 0 < fk < 4:
+        warn.append("ungewöhnlich niedriges KGV: Schätzung oder Daten prüfen")
     verlust = fk is not None and fk <= 0
     kt = "Verlust erwartet" if verlust else fmt(fk)
     vt = "keine Daten" if vs is None else f"{fmt(vs, 2)}-fach"
@@ -274,7 +279,7 @@ def guenstig_aktie(z, roh, kgv_branche, fx):
             "p": gesamt, "b": je, "ab": ab, "r": None if fk is None or fk <= 0 else round(fk, 1), "w": warn, "d": [list(x) for x in T]}
 
 
-def guenstig(df, roh, fx):
+def guenstig(df, roh, fx, isin=None):
     """Nur Aktien, die beim Preis mindestens die Hälfte der Punkte holen; je Firma nur ein Eintrag."""
     df = df[df["Liquide"].astype(bool)]
     fk = pd.to_numeric(df["KGV_erw"], errors="coerce")
@@ -283,9 +288,10 @@ def guenstig(df, roh, fx):
     aus, namen = [], set()
     for z in (z for _, z in df.sort_values("Umsatz_Mio_EUR", ascending=False).iterrows()):
         a = guenstig_aktie(z, roh.get(z["Ticker"]), med.get(z.get("Sektor")), fx)
-        if a["p"] is None or a["b"][0] is None or a["b"][0] < MIN_PREIS or z["Name"] in namen:
+        firma = {z["Name"], (isin or {}).get(z["Ticker"]) or z["Name"]}   # gleicher Name oder gleiche ISIN = gleiche Firma
+        if a["p"] is None or a["b"][0] is None or a["b"][0] < MIN_PREIS or firma & namen:
             continue
-        namen.add(z["Name"])
+        namen |= firma
         aus.append(a)
     return aus
 
