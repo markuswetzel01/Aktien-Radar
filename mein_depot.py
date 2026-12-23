@@ -1,14 +1,19 @@
 # -*- coding: utf-8 -*-
 """Mein Depot mit Krisen-Ampel.
 
-Echte Bestände liegen NUR im Browser (localStorage), nie auf GitHub und nie in dieser Datei.
+Echte Bestände liegen im Browser (localStorage). Auf Wunsch je Gerät Abgleich über ein PRIVATES Repository;
+vor jedem Schreiben wird geprüft, dass es wirklich privat ist. Nie im öffentlichen Radar-Repository.
 Gemessen wird der Rückgang vom Höchststand der Anlagen, bereinigt um Käufe und Verkäufe (Index wie bei einem Fonds).
 """
 import json
+import os
+
+
+PRIVAT = os.environ.get("GITHUB_REPOSITORY_OWNER", "markuswetzel01") + "/Mein-Depot"
 
 
 def html(stand, stand_iso):
-    return TEIL.replace("__STANDISO__", json.dumps(stand_iso)).replace("__STAND__", json.dumps(stand))
+    return TEIL.replace("__STANDISO__", json.dumps(stand_iso)).replace("__STAND__", json.dumps(stand)).replace("__PRIVAT__", json.dumps(PRIVAT))
 
 
 TEIL = r"""
@@ -38,6 +43,9 @@ TEIL = r"""
 #mk th,#mk td{padding:5px 7px;border-bottom:1px solid #eee;text-align:right;white-space:nowrap}
 #mk th{background:#f3f3f3}#mk .l{text-align:left}
 #mk .minus{color:#b3261e}#mk .plus{color:#1a7f45}
+#mk .sync{border:1px solid #d5dee5;border-radius:14px;padding:12px 18px;margin:16px 0;background:#fff}
+#mk .sync p{margin:6px 0 0}
+#mk .sync .ok{color:#0e7550}#mk .sync .fehler{color:#b3322c}
 #mk textarea{width:100%;height:80px;box-sizing:border-box}
 </style>
 <div id="mk">
@@ -56,7 +64,9 @@ TEIL = r"""
 <label>Stück<input type="text" id="mk-stueck" inputmode="decimal"></label><label>Kaufkurs €<input type="text" id="mk-kauf" inputmode="decimal"></label>
 <button id="mk-dazu">Hinzufügen</button></div>
 <p class="hinweis" id="mk-info"></p>
-<details><summary><b>Sichern und auf andere Geräte übertragen</b></summary>
+<div class="sync"><label><input type="checkbox" id="mk-sync"> <b>Auf meinen Geräten automatisch abgleichen</b></label>
+<p class="hinweis" id="mk-syncinfo"></p><div id="mk-wahl"></div></div>
+<details><summary><b>Sicherungstext erzeugen oder einlesen</b></summary>
 <p class="hinweis">Der Text enthält deine echten Bestände. Bitte nicht öffentlich ablegen.</p><textarea id="mk-text" aria-label="Sicherungstext"></textarea>
 <button id="mk-raus">Text erzeugen</button> <button id="mk-rein">Text übernehmen</button> <button id="mk-weg">Alles auf diesem Gerät löschen</button></details>
 </div>
@@ -85,8 +95,76 @@ function gueltig(z) {
     z.pos.every(function (p) { return p.t && p.anz > 0 && p.kauf > 0 && p.k > 0; });
 }
 function laden() { try { var z = JSON.parse(localStorage.getItem(KEY)); if (gueltig(z)) return z; } catch (e) {} return leer(); }
-function sichern() { try { localStorage.setItem(KEY, JSON.stringify(Z)); GEHT = true; } catch (e) { GEHT = false; } }
+function sichern(art) {   // art: undefined = Eingabe, 'kurs' = nur neue Kurse, 'lokal' = nicht abgleichen
+  try { localStorage.setItem(KEY, JSON.stringify(Z)); GEHT = true; } catch (e) { GEHT = false; }
+  if (art !== 'lokal' && Y.an) { if (Y.offen !== 'eingabe') Y.offen = art || 'eingabe'; Y.nr++; ysichern(); planen(); }
+}
 var Z = laden();
+
+// ---------- Abgleich über das private Repository ----------
+var PRIVAT = __PRIVAT__, YKEY = 'mein_depot_sync', API = 'https://api.github.com/repos/' + PRIVAT, DATEI = '/contents/mein_depot.json', TIMER = null, LAEUFT = false, WAHL = null, META = {};
+var Y = { an: false, sha: null, offen: null, nr: 0 };
+try { var y0 = JSON.parse(localStorage.getItem(YKEY)); if (y0 && typeof y0 === 'object') Y = { an: !!y0.an, sha: y0.sha || null, offen: y0.offen || null, nr: 0 }; } catch (e) {}
+function ysichern() { try { localStorage.setItem(YKEY, JSON.stringify({ an: Y.an, sha: Y.sha, offen: Y.offen })); } catch (e) {} }
+function token() { try { return localStorage.getItem('radar_gh_token') || ''; } catch (e) { return ''; } }
+function meldung(t, k) { META = { t: t, k: k || '' }; malen(); }
+function malen() {
+  el('sync').checked = Y.an; el('syncinfo').className = 'hinweis ' + (Y.an ? META.k || '' : '');
+  el('syncinfo').textContent = Y.an ? META.t || 'Wird abgeglichen …' : 'Aus: Deine Bestände bleiben nur auf diesem Gerät. Ein: Sie werden zusätzlich in deinem privaten GitHub-Repository „' + PRIVAT.split('/')[1] + '“ gespeichert. Auf Geräten, die andere mitnutzen, besser aus lassen.';
+  el('wahl').innerHTML = !WAHL ? '' : '<p><b>Hier und auf GitHub liegen verschiedene Stände. Welcher gilt?</b></p><p><button data-w="fern">Stand von GitHub (' + kurz(WAHL.z) + ')</button> <button data-w="hier">Stand auf diesem Gerät (' + kurz(Z) + ')</button></p>';
+  el('wahl').querySelectorAll('button').forEach(function (b) { b.onclick = function () {
+    var w = WAHL; WAHL = null; Y.sha = w.sha;
+    if (b.dataset.w === 'fern') uebernehmen(w); else { Y.offen = 'eingabe'; ysichern(); abgleich(); } malen(); }; });
+}
+function kurz(z) { return z.pos.length + (z.pos.length === 1 ? ' Bestand' : ' Bestände') + (z.geaendert ? ', geändert ' + new Date(z.geaendert).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''); }
+function ruf(pfad, opt) {
+  opt = opt || {}; opt.cache = 'no-store'; opt.headers = { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token() };
+  return fetch(API + pfad, opt).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { s: r.status, ok: r.ok, j: j }; }); });
+}
+function b64(t) { var b = new TextEncoder().encode(t), s = ''; b.forEach(function (x) { s += String.fromCharCode(x); }); return btoa(s); }
+function unb64(t) { return new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, '')), function (c) { return c.charCodeAt(0); })); }
+function kern(z) { return JSON.stringify([z.pos.map(function (p) { return [p.t, p.anz, p.kauf]; }), z.cash, z.reserve, z.pause, z.n30, z.n40]); }
+function uebernehmen(f) {   // Stand von GitHub übernehmen; "Beträge verbergen" bleibt Sache des Geräts
+  var d = Z.diskret, vor; Z = f.z; Z.diskret = d; Y.sha = f.sha; Y.offen = null; ysichern();
+  vor = Z.iso; if (Z.pos.length) kurseHolen(); sichern(Z.iso !== vor ? 'kurs' : 'lokal'); zeigen(); fertig();
+}
+function fertig() { meldung('✓ Abgeglichen um ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr, privat auf GitHub gespeichert.', 'ok'); }
+function planen() { clearTimeout(TIMER); TIMER = setTimeout(abgleich, 800); }
+function Stopp(t) { this.t = t; }
+function abgleich() {
+  if (!Y.an || WAHL) return;
+  if (LAEUFT) { planen(); return; }
+  if (!token()) { meldung('Auf diesem Gerät fehlt der GitHub-Schlüssel. Trage ihn unter Musterdepots ganz unten ein.', 'fehler'); return; }
+  LAEUFT = true;
+  ruf('').then(function (x) {   // Schutz: niemals in ein öffentliches Repository schreiben
+    if (x.s === 401) throw new Stopp('GitHub lehnt den Schlüssel ab. Er ist abgelaufen oder gelöscht.');
+    if (!x.ok) throw new Stopp('Das private Repository „' + PRIVAT.split('/')[1] + '“ gibt es noch nicht, oder dein Schlüssel hat keinen Zugriff darauf.');
+    if (x.j.private !== true) throw new Stopp('Gestoppt: Das Repository „' + PRIVAT.split('/')[1] + '“ ist öffentlich. Es wurde nichts gespeichert. Stelle es auf GitHub auf „Private“.');
+    return ruf(DATEI + '?t=' + Date.now());
+  }).then(function (x) {
+    if (x.s === 404) return null;
+    if (!x.ok) throw new Stopp('GitHub antwortet nicht wie erwartet (' + x.s + '). Deine Eingaben bleiben auf diesem Gerät.');
+    var z = null; try { z = JSON.parse(unb64(x.j.content)); } catch (e) {}
+    if (!gueltig(z)) throw new Stopp('Die Datei auf GitHub ist nicht lesbar. Es wurde nichts überschrieben.');
+    return { z: z, sha: x.j.sha };
+  }).then(function (f) {
+    if (!f) { Y.sha = null; if (!Z.pos.length && !Z.cash) { Y.offen = null; ysichern(); meldung('Bereit. Sobald du etwas einträgst, wird es abgeglichen.', 'ok'); return; } return schreiben(); }
+    if (f.sha === Y.sha) { if (Y.offen) return schreiben(); fertig(); return; }
+    if (Y.offen !== 'eingabe' || kern(f.z) === kern(Z) || (!Z.pos.length && !Z.cash)) { uebernehmen(f); return; }
+    WAHL = f; meldung('Bitte einmal entscheiden:', 'fehler');
+  }).catch(function (e) { meldung(e instanceof Stopp ? e.t : 'GitHub ist gerade nicht erreichbar. Deine Eingaben bleiben auf diesem Gerät und werden später abgeglichen.', 'fehler'); })
+    .then(function () { LAEUFT = false; });
+}
+function schreiben() {
+  var nr = Y.nr, k = { message: 'Mein Depot aktualisiert', content: '' }, z = JSON.parse(JSON.stringify(Z)); z.diskret = false; z.geaendert = Date.now();
+  k.content = b64(JSON.stringify(z)); if (Y.sha) k.sha = Y.sha;
+  return ruf(DATEI, { method: 'PUT', body: JSON.stringify(k) }).then(function (x) {
+    if (x.s === 409 || x.s === 422) { planen(); return; }   // anderes Gerät war schneller: neu lesen und vergleichen
+    if (x.s === 401 || x.s === 403 || x.s === 404) throw new Stopp('Dein Schlüssel darf dort nicht schreiben. Prüfe „Contents: Read and write“ für „' + PRIVAT.split('/')[1] + '“.');
+    if (!x.ok) throw new Stopp('Speichern fehlgeschlagen (' + x.s + '). Deine Eingaben bleiben auf diesem Gerät.');
+    Y.sha = x.j.content.sha; if (Y.nr === nr) Y.offen = null; else planen(); ysichern(); fertig();
+  });
+}
 function summe(f) { return Z.pos.reduce(function (s, p) { return s + f(p); }, 0); }
 function wert() { return summe(function (p) { return p.anz * p.k; }); }
 function hochPruefen() { if (Z.idx >= Z.hoch) { Z.hoch = Z.idx; Z.hochIso = Z.iso; Z.n30 = Z.n40 = false; } }
@@ -131,7 +209,7 @@ function ampel() {
   el('ampel').querySelectorAll('[data-n]').forEach(function (b) { b.onchange = function () { Z[b.dataset.n] = b.checked; sichern(); zeigen(); }; });
 }
 function zeigen() {
-  ampel();
+  ampel(); malen();
   var w = wert(), kosten = summe(function (p) { return p.anz * p.kauf; }), g = w - kosten, ges = w + Z.cash;
   function ka(t, v, u) { return '<div class="kachel">' + t + '<b>' + v + '</b><span class="hinweis">' + (u || '') + '</span></div>'; }
   var anteil = ges ? Z.reserve / ges * 100 : 0;
@@ -149,7 +227,7 @@ function zeigen() {
   }).join('') || '<tr><td colspan="8" class="l hinweis">Noch nichts eingetragen.</td></tr>';
   el('pos').querySelectorAll('button').forEach(function (b) { b.onclick = function () { aendern(+b.dataset.i); }; });
   if (window.startNeu) startNeu();
-  el('info').innerHTML = (GEHT ? 'Deine Bestände liegen nur in diesem Browser, nicht auf GitHub.' : '<b class="minus">Dieser Browser speichert nichts. Bitte unten einen Sicherungstext erzeugen.</b>') +
+  el('info').innerHTML = (GEHT ? (Y.an ? 'Deine Bestände liegen in diesem Browser und in deinem privaten Repository.' : 'Deine Bestände liegen nur in diesem Browser, nicht auf GitHub.') : '<b class="minus">Dieser Browser speichert nichts. Bitte unten einen Sicherungstext erzeugen.</b>') +
     ' Kurse vom ' + esc(STAND) + ', sie ändern sich erst mit dem nächsten Radar-Lauf (montags), nicht im Tagesverlauf. Reserve und Cash zählen beim Rückgang nicht mit. Keine Anlageberatung.';
 }
 function aendern(i) {
@@ -190,7 +268,11 @@ el('dazu').onclick = function () {
 };
 ['cash', 'reserve'].forEach(function (f) { el(f).onchange = function () { var v = zahl(el(f).value); if (v === null && el(f).value.trim()) { alert('Bitte eine Zahl eingeben.'); el(f).value = ''; } else Z[f] = v || 0; el(f).blur(); sichern(); zeigen(); }; });
 el('zehn').onclick = function () { Z.reserve = Math.round((wert() + Z.cash) / 10); sichern(); zeigen(); };
-el('diskret').onchange = function () { Z.diskret = el('diskret').checked; sichern(); zeigen(); };
+el('diskret').onchange = function () { Z.diskret = el('diskret').checked; sichern('lokal'); zeigen(); };
+el('sync').onchange = function () {
+  Y = { an: el('sync').checked, sha: null, offen: el('sync').checked && (Z.pos.length || Z.cash) ? 'eingabe' : null, nr: 0 }; WAHL = null; META = {}; ysichern(); malen(); abgleich();
+};
+document.addEventListener('visibilitychange', function () { if (!document.hidden) abgleich(); });
 el('sim').oninput = function () { SIM = +el('sim').value; ampel(); };
 el('simaus').onclick = function () { SIM = null; ampel(); };
 el('raus').onclick = function () { el('text').value = JSON.stringify(Z); el('text').select(); };
@@ -199,10 +281,10 @@ el('rein').onclick = function () {
   if (Z.pos.length && !confirm('Die Bestände auf diesem Gerät werden ersetzt. Fortfahren?')) return;
   Z = n; kurseHolen(); sichern(); el('text').value = ''; zeigen();
 };
-el('weg').onclick = function () { if (confirm('Alle Bestände auf diesem Gerät löschen? Das lässt sich nur mit einem Sicherungstext rückgängig machen.')) { Z = leer(); SIM = null; try { localStorage.removeItem(KEY); } catch (e) {} zeigen(); } };
+el('weg').onclick = function () { if (confirm(Y.an ? 'Alle Bestände auf diesem Gerät löschen und den Abgleich hier ausschalten? Der Stand auf GitHub bleibt erhalten.' : 'Alle Bestände auf diesem Gerät löschen? Das lässt sich nur mit einem Sicherungstext rückgängig machen.')) { Y = { an: false, sha: null, offen: null, nr: 0 }; WAHL = null; clearTimeout(TIMER); ysichern(); Z = leer(); SIM = null; try { localStorage.removeItem(KEY); } catch (e) {} zeigen(); } };
 function los() {
   el('liste').innerHTML = Object.keys(K()).map(function (t) { return '<option value="' + esc(K()[t].n + ' (' + t + ')') + '">'; }).join('');
-  if (Z.pos.length) { kurseHolen(); sichern(); } zeigen();
+  var vor = Z.iso; if (Z.pos.length) { kurseHolen(); sichern(Z.iso !== vor ? 'kurs' : 'lokal'); } zeigen(); abgleich();
 }
 window.meinDepotZeigen = zeigen;
 window.meinDepotStatus = function () {   // für die Startseite, bewusst ohne Beträge

@@ -96,7 +96,7 @@ Die Daten kommen weiterhin von Yahoo und justETF.
 
 ## Mein Depot
 
-`mein_depot.py`: echte Bestände mit Krisen-Ampel (Rückgang vom Höchststand, bereinigt um Käufe und Verkäufe). Die Bestände liegen nur im Browser und werden nie ins Repository geschrieben; Übertragung auf andere Geräte per Sicherungstext.
+`mein_depot.py`: echte Bestände mit Krisen-Ampel (Rückgang vom Höchststand, bereinigt um Käufe und Verkäufe). Die Bestände liegen im Browser und werden nie in dieses Repository geschrieben. Je Gerät zuschaltbar: Abgleich über das private Repository `Mein-Depot`; vor jedem Schreiben wird geprüft, dass es privat ist.
 
 ## Startseite und Gruppen
 
