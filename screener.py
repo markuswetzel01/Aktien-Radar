@@ -63,6 +63,15 @@ def _abruf(ticker):
     return ticker, None
 
 
+def pence_rendite(ticker, wert, roh=None):
+    """London/Johannesburg: Yahoo teilt Pfund-Dividende durch Pence-Kurs, die Rendite ist um Faktor 100 zu klein.
+    Bevorzugt die Rendite aus den tatsächlichen Zahlungen der letzten 12 Monate."""
+    if not ticker.endswith((".L", ".JO")) or not wert or wert >= 0.2:
+        return wert
+    ttm = ((roh or {}).get("hist") or {}).get("ttm")
+    return round(ttm, 2) if ttm and 0.1 < ttm < 20 else round(wert * 100, 2)
+
+
 def fundamentaldaten(tickers):
     """Fundamentaldaten je Ticker; nur Veraltetes wird neu geladen."""
     try:
@@ -84,6 +93,8 @@ def fundamentaldaten(tickers):
         CACHE.write_text(json.dumps(cache, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     zeilen = [{"Ticker": t, **{k: v for k, v in cache[t].items() if not k.startswith("_")}}
               for t in tickers if t in cache and not cache[t].get("_fehlt")]   # Fehlende: nächster Lauf
+    for z in zeilen:
+        z["Div_Rendite"] = pence_rendite(z["Ticker"], z.get("Div_Rendite"), cache[z["Ticker"]].get("_rk"))
     return pd.DataFrame(zeilen)
 
 
