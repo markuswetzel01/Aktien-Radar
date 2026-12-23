@@ -155,9 +155,9 @@ TEIL = r"""
 #ca .leiste{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
 #ca input,#ca select,#ca textarea{font-size:15px;padding:5px 7px;border:1px solid #bbb;border-radius:6px}
 #ca button{font-size:14px;padding:6px 11px;border:1px solid #bbb;border-radius:8px;background:#f7f7f7;cursor:pointer}
-#ca button.an{background:#1a5fb4;color:#fff;border-color:#1a5fb4}
+#ca button.an{background:#1d6f78;color:#fff;border-color:#1d6f78}
 #ca button.claude{background:#d97757;color:#fff;border-color:#c4643f;font-weight:bold}
-#ca .chip{border-radius:14px;padding:4px 10px;background:#eef4fc;border-color:#9bb7e0}
+#ca .chip{border-radius:14px;padding:4px 10px;background:#e3f0f0;border-color:#a9cfd0}
 #ca .kopf{font-size:17px;font-weight:bold;margin:8px 0 0}
 #ca .kopf span{font-weight:normal;color:#666;font-size:13px}
 #ca .gitter{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:8px}
@@ -174,7 +174,7 @@ TEIL = r"""
 @media (max-width:700px){#ca-plot{height:520px}}
 </style>
 <div id="ca">
-<h2 id="analyse">Chartanalyse</h2>
+<h2>Chartanalyse</h2>
 <div class="leiste">
   <input id="ca-suche" type="search" list="ca-liste" placeholder="Aktie, ETF, Index suchen …" style="flex:1;min-width:220px" autocomplete="off">
   <datalist id="ca-liste"></datalist>

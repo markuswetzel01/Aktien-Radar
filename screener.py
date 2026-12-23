@@ -184,11 +184,11 @@ SCREENER_TEIL = r"""
 #scr th{position:sticky;top:0;background:#f3f3f3;cursor:pointer;padding:4px;border-bottom:2px solid #bbb;text-align:right;white-space:nowrap}
 #scr th.l,#scr td.l{text-align:left}
 #scr td{padding:3px 4px;border-bottom:1px solid #eee;text-align:right;white-space:nowrap}
-#scr tr:hover td{background:#fafae6}
+#scr tr:hover td{background:#eef6f6}
 #scr .tab{max-height:75vh;overflow:auto;border:1px solid #ddd}
 #scr .stern{cursor:pointer;font-size:16px;color:#bbb;border:0;background:none}
 #scr .stern.an{color:#e0a800}
-#scr .plus{cursor:pointer;font-size:15px;font-weight:bold;color:#1a5fb4;border:1px solid #9bb7e0;background:#eef4fc;border-radius:4px;padding:0 5px;margin-left:2px}
+#scr .plus{cursor:pointer;font-size:15px;font-weight:bold;color:#1d6f78;border:1px solid #a9cfd0;background:#e3f0f0;border-radius:4px;padding:0 5px;margin-left:2px}
 #scr textarea{width:100%;height:70px;font-size:12px}
 #scr .q{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
 </style>

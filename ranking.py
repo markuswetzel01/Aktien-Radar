@@ -267,7 +267,7 @@ TEIL = r"""
 <style>
 #rk{font-size:14px}
 #rk .wahl button{font-size:14px;padding:6px 12px;margin-right:4px;border:1px solid #bbb;background:#f6f6f6;border-radius:4px;cursor:pointer}
-#rk .wahl button.an{font-weight:bold;background:#1a5fb4;color:#fff;border-color:#1a5fb4}
+#rk .wahl button.an{font-weight:bold;background:#1d6f78;color:#fff;border-color:#1d6f78}
 #rk .leiste{margin:10px 0;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 #rk select,#rk input[type=search],#rk input[type=text]{font-size:14px;padding:4px;max-width:240px}
 #rk .karten{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
@@ -279,21 +279,21 @@ TEIL = r"""
 #rk .haupt>thead th{background:#f3f3f3;padding:5px 6px;border-bottom:2px solid #bbb;text-align:right;white-space:nowrap;cursor:pointer}
 #rk .haupt>tbody>tr>td{padding:5px 6px;border-bottom:1px solid #eee;text-align:right;white-space:nowrap}
 #rk .haupt .l{text-align:left}
-#rk .haupt tr.z{cursor:pointer}#rk .haupt tr.z:hover td{background:#fafae6}
+#rk .haupt tr.z{cursor:pointer}#rk .haupt tr.z:hover td{background:#eef6f6}
 #rk .name{max-width:300px;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:bottom}
 #rk .bal{display:inline-flex;width:130px;height:12px;background:#eee;border-radius:3px;overflow:hidden;vertical-align:middle;margin-left:6px}
 #rk .bal i{display:block;height:100%}
 #rk .warn{color:#a65b00;font-weight:bold}
 #rk .thema{font-size:11.5px;background:#eef1f5;border-radius:8px;padding:1px 7px;color:#444}
 #rk .auf{border:0;background:none;cursor:pointer;font-size:13px;padding:2px 4px}
-#rk .kn{cursor:pointer;font-size:14px;font-weight:bold;color:#1a5fb4;border:1px solid #9bb7e0;background:#eef4fc;border-radius:4px;padding:0 6px}
+#rk .kn{cursor:pointer;font-size:14px;font-weight:bold;color:#1d6f78;border:1px solid #a9cfd0;background:#e3f0f0;border-radius:4px;padding:0 6px}
 #rk .detail{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;white-space:normal;text-align:left;padding:4px 2px 8px}
 #rk .detail>div{border-top:3px solid var(--f);padding-top:4px}
 #rk .detail p{margin:3px 0}
 @media(max-width:600px){#rk .name{max-width:125px}#rk td.l>.hinweis{display:none}#rk .bal{width:60px}#rk td .detail{width:calc(100vw - 50px);grid-template-columns:1fr}}
 </style>
 <div id="rk">
-<h2 id="ranking">Ranking</h2>
+<h2>Ranking</h2>
 <div class="wahl"><button data-a="a">Dividendenaktien</button><button data-a="e">ETFs</button></div>
 <div class="karten" id="rk-karten"></div>
 <div class="leiste"><label><span id="rk-glabel"></span> <select id="rk-gruppe"></select></label>

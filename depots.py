@@ -142,7 +142,7 @@ DEPOT_TEIL = r"""
 #md .tab{overflow:auto}
 #radar-plusmenue{position:absolute;z-index:50;background:#fff;border:1px solid #999;border-radius:6px;box-shadow:0 3px 10px rgba(0,0,0,.25);padding:4px 0;font-size:14px}
 #radar-plusmenue div{padding:6px 14px;cursor:pointer;white-space:nowrap}
-#radar-plusmenue div:hover{background:#eef4fc}
+#radar-plusmenue div:hover{background:#e3f0f0}
 #radar-plusmenue .titel{color:#666;font-size:12px;cursor:default}
 #radar-plusmenue .titel:hover{background:none}
 </style>
@@ -394,7 +394,7 @@ function zeichnen(d, b) {
   } else {
     x = d.verlauf.map(function (v) { return iso(v.s); }); y = d.verlauf.map(function (v) { return v.w; });
   }
-  var spuren = [{ x: x, y: y, name: d.name, mode: 'lines+markers', line: { color: '#1a5fb4', width: 3 } }];
+  var spuren = [{ x: x, y: y, name: d.name, mode: 'lines+markers', line: { color: '#1d6f78', width: 3 } }];
   if (d.bench && bx.length) spuren.push({ x: bx, y: by, name: 'Vergleich (gleicher Startwert)', mode: 'lines', line: { color: '#888', dash: 'dot' } });
   Plotly.react('md-chart', spuren, { margin: { t: 20, r: 10, b: 50, l: 70 }, yaxis: { title: 'Gesamtwert €', tickformat: ',.0f' },
     xaxis: { type: 'date', tickformat: '%d.%m.%y' }, legend: { orientation: 'h' }, separators: ',.', dragmode: false }, { displayModeBar: false, responsive: true, scrollZoom: false, doubleClick: false });

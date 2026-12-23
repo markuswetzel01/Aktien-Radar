@@ -101,3 +101,7 @@ Die Daten kommen weiterhin von Yahoo und justETF.
 ## Startseite und Gruppen
 
 `startseite.py`: Übersicht mit Krisen-Ampel, Musterdepots ggü. Welt-ETF, Märkten und Marktbreite. Die Reiter sind in Start, Finden, Prüfen und Mein Geld gruppiert (`TABS_TEIL` in `rechner.py`).
+
+## Gestaltung
+
+`design.py`: Farben, Schrift und Kopfbereich der ganzen App an einer Stelle (Schrift Archivo, Lizenz in `schrift/`).

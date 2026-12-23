@@ -16,6 +16,8 @@ import time
 import urllib.request
 from html.parser import HTMLParser
 from datetime import datetime
+import os
+import time
 from pathlib import Path
 
 import numpy as np
@@ -28,6 +30,7 @@ import depots
 import rechner
 import topflop
 import chartanalyse
+import design
 import mein_depot
 import ranking
 import screener
@@ -49,6 +52,9 @@ BREITE, HOEHE = 1150, 780 # Chartgröße in Pixeln
 MAX_ALTER_TAGE = 7        # Aktien ohne Kurs in den letzten N Tagen überspringen
 # -----------------------------------------------
 
+if hasattr(time, "tzset"):   # GitHub rechnet in Weltzeit: Uhrzeiten in deutscher Zeit anzeigen
+    os.environ["TZ"] = "Europe/Berlin"
+    time.tzset()
 ORDNER = Path(__file__).resolve().parent
 
 # Börsenkürzel -> Handelswährung (für die Umrechnung des Umsatzes in EUR)
@@ -325,7 +331,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var favs = document.getElementById('radar-favs'), tabs = document.getElementById('radar-tabs');
   function kopf() {
     var h1 = favs ? favs.offsetHeight : 0, h2 = tabs ? tabs.offsetHeight : 0;
-    document.documentElement.style.setProperty('--kopf1', h1 + 'px');
+    document.documentElement.style.setProperty('--kopf1', h2 + 'px');
     document.documentElement.style.setProperty('--kopf2', (h1 + h2) + 'px');
   }
   kopf(); window.addEventListener('resize', kopf);
@@ -735,7 +741,7 @@ def chart(df, titel):
     fig.update_yaxes(range=[y0, y1], title=f"Momentum ({MOMENTUM_TAGE} Tage)")
     fig.update_layout(
         title=dict(text=f"<b>{titel}: {n_auf} von {len(df)} im Aufwärtstrend</b>", font=dict(size=20)),
-        template="plotly_white", width=BREITE, height=HOEHE, separators=",.",
+        template="plotly_white", font=dict(family="Archivo, sans-serif", color="#10243a"), width=BREITE, height=HOEHE, separators=",.",
         legend=dict(orientation="h", y=-0.1), margin=dict(l=60, r=30, t=70, b=80),
         dragmode=False)   # kein Zoom per Finger/Maus-Ziehen; Zoom über die Knöpfe +/−
     return fig
@@ -899,13 +905,13 @@ def main():
         ranking_teil = ranking.html(ranking.aktien(df[ist_aktie], roh, fx_rk), etf_screener.RANKING, stand)
     except Exception as e:   # Ranking darf die Seite nicht verhindern
         print(f"Ranking übersprungen: {e}")
-        ranking_teil = "<h2 id='ranking'>Ranking</h2><p>Ranking nicht verfügbar.</p>"
+        ranking_teil = "<h2>Ranking</h2><p>Ranking nicht verfügbar.</p>"
     try:
         start_teil = startseite.html(stand, datetime.now().strftime("%Y-%m-%d"), etf_screener.WELT,
                                      startseite.maerkte(etf_screener.RANKING, etf_screener.TOPFLOP), startseite.breite(df[ist_aktie]), tf_aktien)
     except Exception as e:   # Startseite darf den Rest nicht verhindern
         print(f"Startseite übersprungen: {e}")
-        start_teil = "<h2 id='start'>Übersicht</h2><p>Übersicht nicht verfügbar.</p>"
+        start_teil = "<h2>Übersicht</h2><p>Übersicht nicht verfügbar.</p>"
     html = ["<!DOCTYPE html><html lang='de'><head><meta charset='utf-8'>",
             "<title>Deine Super-Finanz-App</title>",
             "<link rel='manifest' href='manifest.json'>",
@@ -916,14 +922,12 @@ def main():
             "<meta name='application-name' content='Deine Super-Finanz-App'>",
             "<meta name='theme-color' content='#14324f'></head>",
             "<body style='font-family:Arial,sans-serif;max-width:1180px;margin:20px auto'>",
-            "<h1 style='font-size:24px;margin:0 0 4px'>Deine Super-Finanz-App</h1>",
-            f"<p style='margin:0 0 8px;color:#666;font-size:12.5px'>Erstellt {stand} · {len(df)} Werte · Quelle: Yahoo Finance, eigene Berechnung · "
-            "Keine Anlageberatung.</p>",
+            design.kopf(stand, len(df), etf_screener.WELT),
             "<script>var RADAR_URL = %s; var RADAR_ISIN = %s; var RADAR_NAMEN = %s; var RADAR_HIST = %s;</script>" % (
                 json.dumps(AKTIEN_URL), json.dumps(isin_karte, separators=(",", ":")),
                 json.dumps({**etf_namen, **dict(zip(df["Ticker"], df["Name"]))}, ensure_ascii=False),
                 json.dumps({t: spuren.get(t, []) for t in list(df["Ticker"]) + list(etf_namen)}, separators=(",", ":"))),
-            LINK_JS, SEITEN_JS, rechner.TABS_TEIL,
+            LINK_JS, rechner.TABS_TEIL, SEITEN_JS,
             "<section data-tab='start'>", start_teil, "</section>",
             "<section data-tab='aktien'>", screener_teil, "</section>",
             "<section data-tab='etf'>", etf_teil or "<p>ETF-Screener nicht verfügbar.</p>", "</section>",
@@ -932,7 +936,7 @@ def main():
             "<section data-tab='rechner'>", rechner.rechner_html(kurse_rechner), "</section>",
             "<section data-tab='meindepot'>", mein_depot.html(stand, datetime.now().strftime("%Y-%m-%d")), "</section>",
             "<section data-tab='depots'>", depots.depots_html(stand, datetime.now().strftime("%Y-%m-%d"), md_verlauf, md), "</section>",
-            "<section data-tab='charts'><h2 id='charts'>Charts: RSL nach Levy und 4-Wochen-Momentum</h2>",
+            "<section data-tab='charts'><h2>Charts: RSL nach Levy und 4-Wochen-Momentum</h2>",
             f"<p>Favoriten zeigen als Linie ihren Weg der letzten {SPUR_WOCHEN} Wochen; die Liste gilt pro Gerät.<br>"
             f"Charts zeigen nur liquide Aktien (ab {MIN_UMSATZ_MIO_EUR} Mio. EUR Tagesumsatz); "
             f"{n_illiquide} weniger liquide stehen nur im Screener. <a href='aktien_radar.csv'>Rangliste als CSV</a></p>"]
@@ -952,8 +956,8 @@ def main():
         analyse_teil = chartanalyse.teil_fuer_radar(include_plotlyjs=("cdn" if not teile else False))
     except Exception as e:   # darf die Seite nicht verhindern
         print(f"Chartanalyse übersprungen: {e}")
-        analyse_teil = "<h2 id='analyse'>Chartanalyse</h2><p>Chartanalyse nicht verfügbar.</p>"
-    html.append("<section data-tab='analyse'>" + analyse_teil + "</section></body></html>")
+        analyse_teil = "<h2>Chartanalyse</h2><p>Chartanalyse nicht verfügbar.</p>"
+    html.append("<section data-tab='analyse'>" + analyse_teil + "</section>" + design.css() + "</body></html>")
     (ORDNER / "aktien_radar.html").write_text("\n".join(html), encoding="utf-8")
 
     print(f"Fertig: {len(df)} Werte ausgewertet, {len(fehler)} übersprungen.")

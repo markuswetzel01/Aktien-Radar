@@ -57,13 +57,13 @@ TEIL = r"""
 #st .l{text-align:left}
 #st .plus{color:#1a7f45}#st .minus{color:#b3261e}
 #st .hinweis{color:#666;font-size:12.5px}
-#st .weiter{border:0;background:none;color:#1a5fb4;cursor:pointer;font-size:13.5px;padding:8px 0 0;text-decoration:underline}
+#st .weiter{border:0;background:none;color:#1d6f78;cursor:pointer;font-size:13.5px;padding:8px 0 0;text-decoration:underline}
 #st .leiste{height:10px;background:#eee;border-radius:5px;overflow:hidden;min-width:90px}
-#st .leiste i{display:block;height:100%;background:#1a5fb4}
+#st .leiste i{display:block;height:100%;background:#1d6f78}
 #st .alt{background:#fff6d6;border:1px solid #e0c060;border-radius:6px;padding:8px 12px}
 </style>
 <div id="st">
-<h2 id="start">Übersicht</h2>
+<h2>Übersicht</h2>
 <p id="st-alt" class="alt" hidden></p>
 <div id="st-ampel" class="box ampel"></div>
 <div class="gitter">

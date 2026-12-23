@@ -28,7 +28,7 @@ TEIL = r"""
 #mk .leiste label{display:flex;flex-direction:column;font-size:12.5px;color:#444;gap:2px}
 #mk input[type=text]{font-size:15px;padding:5px;width:120px}
 #mk input.breit{width:270px;max-width:80vw}
-#mk button{font-size:14px;padding:6px 12px;border:1px solid #9bb7e0;background:#eef4fc;border-radius:4px;cursor:pointer}
+#mk button{font-size:14px;padding:6px 12px;border:1px solid #a9cfd0;background:#e3f0f0;border-radius:4px;cursor:pointer}
 #mk button.klein{padding:2px 7px;font-size:12.5px}
 #mk .hinweis{color:#666;font-size:12.5px}
 #mk .sim{background:#f0f4ff;border:1px dashed #7a93d0;border-radius:6px;padding:8px 12px}
@@ -41,7 +41,7 @@ TEIL = r"""
 #mk textarea{width:100%;height:80px;box-sizing:border-box}
 </style>
 <div id="mk">
-<h2 id="meindepot">Mein Depot</h2>
+<h2>Mein Depot</h2>
 <div id="mk-ampel"></div>
 <div class="sim"><label for="mk-sim"><b>Probealarm:</b> Was sagt meine Regel bei <b id="mk-simwert"></b>?</label><br>
 <input type="range" id="mk-sim" min="0" max="50" step="1"> <button class="klein" id="mk-simaus">Zurück zum echten Stand</button></div>

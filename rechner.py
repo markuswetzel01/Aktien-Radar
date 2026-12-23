@@ -33,7 +33,7 @@ RECHNER_TEIL = r"""
 #rech textarea{width:100%;height:60px;font-size:12px}
 </style>
 <div id="rech">
-<h2 id="rechner">Rechner</h2>
+<h2>Rechner</h2>
 <p class="hinweis">Positionen übernimmst du im Aktien- oder ETF-Screener mit „+“ → Rechner oder über die Suche unten.
 Die Renditen sind deine Annahmen, keine Prognose. Keine Anlageberatung.
 Deine Eingaben werden nur in diesem Browser gespeichert, nicht auf der Seite.</p>
@@ -227,7 +227,7 @@ function zeichnen(sz) {
   if (!window.Plotly) return;
   var jahre = [], n = sz[1].verlauf.length;
   for (var i = 0; i < n; i++) jahre.push(i);
-  var farben = ['#d73027', '#1a5fb4', '#1a9850'], namen = ['Pessimistisch', 'Deine Annahme', 'Optimistisch'];
+  var farben = ['#d73027', '#1d6f78', '#1a9850'], namen = ['Pessimistisch', 'Deine Annahme', 'Optimistisch'];
   Plotly.react(el('chart'), sz.map(function (r, i) {
     return { x: jahre.slice(0, r.verlauf.length), y: r.verlauf, name: namen[i], mode: 'lines', line: { color: farben[i], width: i === 1 ? 3 : 1.5 },
              hovertemplate: 'Jahr %{x}: %{y:,.0f} €<extra>' + namen[i] + '</extra>' };
@@ -267,7 +267,7 @@ TABS_TEIL = r"""
 #radar-tabs .unter{display:none;gap:4px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid #ddd}
 #radar-tabs .unter.an{display:flex}
 #radar-tabs .unter button{font-size:14px;padding:6px 12px;border:1px solid #ccc;background:#fff;border-radius:15px;cursor:pointer}
-#radar-tabs .unter button.an{background:#eef4fc;border-color:#1a5fb4;color:#1a5fb4;font-weight:bold}
+#radar-tabs .unter button.an{background:#e3f0f0;border-color:#1d6f78;color:#1d6f78;font-weight:bold}
 @media(max-width:600px){#radar-tabs .gruppen button{font-size:14px;padding:8px 10px}#radar-tabs .unter button{font-size:13px;padding:5px 9px}}
 </style>
 <div id="radar-tabs"><div class="gruppen">

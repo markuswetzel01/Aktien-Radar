@@ -44,13 +44,13 @@ TEIL = r"""
 #tf td.r{text-align:right}
 #tf td.n{max-width:220px;overflow:hidden;text-overflow:ellipsis}
 #tf .plus{color:#1a7f37}#tf .minus{color:#c0392b}
-#tf .kn{cursor:pointer;font-size:14px;font-weight:bold;color:#1a5fb4;border:1px solid #9bb7e0;background:#eef4fc;border-radius:4px;padding:0 5px}
+#tf .kn{cursor:pointer;font-size:14px;font-weight:bold;color:#1d6f78;border:1px solid #a9cfd0;background:#e3f0f0;border-radius:4px;padding:0 5px}
 #tf .hinweis{color:#666;font-size:12px}
 #tf .wahl button{font-size:14px;padding:4px 10px;margin-right:4px}
-#tf .wahl button.an{font-weight:bold;background:#1a5fb4;color:#fff;border:1px solid #1a5fb4}
+#tf .wahl button.an{font-weight:bold;background:#1d6f78;color:#fff;border:1px solid #1d6f78}
 </style>
 <div id="tf">
-<h2 id="topflop">Top & Flop</h2>
+<h2>Top & Flop</h2>
 <div class="wahl"><button data-p="2">Vorwoche</button><button data-p="3">3 Monate</button><button data-p="4">Seit Start</button></div>
 <p class="hinweis" id="tf-info"></p>
 <div class="gitter" id="tf-gitter"></div>
