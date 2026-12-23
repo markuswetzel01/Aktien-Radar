@@ -1,0 +1,584 @@
+{
+ "aktiv": 0,
+ "gebuehr": 0,
+ "depots": [
+  {
+   "name": "Top picks 3 monate",
+   "start": "19.12.2026 21:00",
+   "startIso": "2026-12-19",
+   "startCash": 200000,
+   "cash": 147972.65,
+   "pos": [
+    {
+     "t": "GMAB.CO",
+     "n": "Genmab",
+     "typ": "Aktie",
+     "anz": 20,
+     "kauf": 486.4279,
+     "datum": "19.12.2026 21:00",
+     "letzt": 496.0137,
+     "alt": false
+    },
+    {
+     "t": "APP",
+     "n": "AppLovin",
+     "typ": "Aktie",
+     "anz": 20,
+     "kauf": 460.8798,
+     "datum": "19.12.2026 21:00",
+     "letzt": 464.8523,
+     "alt": false
+    },
+    {
+     "t": "MRNA",
+     "n": "Moderna",
+     "typ": "Aktie",
+     "anz": 50,
+     "kauf": 225.6643,
+     "datum": "19.12.2026 21:00",
+     "letzt": 230.1588,
+     "alt": false
+    },
+    {
+     "t": "SN",
+     "n": "SharkNinja",
+     "typ": "Aktie",
+     "anz": 50,
+     "kauf": 237.1556,
+     "datum": "19.12.2026 21:00",
+     "letzt": 237.373,
+     "alt": false
+    },
+    {
+     "t": "MRO.L",
+     "n": "Melrose Industries",
+     "typ": "Aktie",
+     "anz": 1200,
+     "kauf": 8.2835,
+     "datum": "19.12.2026 21:00",
+     "letzt": 8.2332,
+     "alt": false
+    }
+   ],
+   "verk": [
+    {
+     "t": "GMAB.CO",
+     "n": "Genmab",
+     "anz": 180,
+     "kauf": 486.4279,
+     "verkauf": 486.4279,
+     "datum": "19.12.2026 21:00"
+    }
+   ],
+   "tx": [
+    {
+     "a": "k",
+     "t": "GMAB.CO",
+     "n": "Genmab",
+     "anz": 200,
+     "kurs": 486.4279,
+     "d": "2026-12-19",
+     "g": 0
+    },
+    {
+     "a": "k",
+     "t": "APP",
+     "n": "AppLovin",
+     "anz": 20,
+     "kurs": 460.8798,
+     "d": "2026-12-19",
+     "g": 0
+    },
+    {
+     "a": "k",
+     "t": "MRNA",
+     "n": "Moderna",
+     "anz": 50,
+     "kurs": 225.6643,
+     "d": "2026-12-19",
+     "g": 0
+    },
+    {
+     "a": "k",
+     "t": "SN",
+     "n": "SharkNinja",
+     "anz": 50,
+     "kurs": 237.1556,
+     "d": "2026-12-19",
+     "g": 0
+    },
+    {
+     "a": "k",
+     "t": "MRO.L",
+     "n": "Melrose Industries",
+     "anz": 1200,
+     "kurs": 8.2835,
+     "d": "2026-12-19",
+     "g": 0
+    },
+    {
+     "a": "v",
+     "t": "GMAB.CO",
+     "n": "Genmab",
+     "anz": 180,
+     "kurs": 486.4279,
+     "d": "2026-12-19",
+     "g": 0
+    }
+   ],
+   "verlauf": [
+    {
+     "s": "19.12.2026 21:00",
+     "w": 199999.999,
+     "b": null
+    },
+    {
+     "s": "23.12.2026 14:50",
+     "w": 200446.4,
+     "b": null
+    }
+   ],
+   "bench": "",
+   "benchStart": null
+  },
+  {
+   "name": "Flop Picks 3 monate",
+   "start": "19.12.2026 21:00",
+   "startIso": "2026-12-19",
+   "startCash": 200000,
+   "cash": 147896.35,
+   "pos": [
+    {
+     "t": "MSTR",
+     "n": "MicroStrategy",
+     "typ": "Aktie",
+     "anz": 200,
+     "kauf": 55.4413,
+     "datum": "19.12.2026 21:00",
+     "letzt": 54.3215,
+     "alt": false
+    },
+    {
+     "t": "SNDK",
+     "n": "Sandisk",
+     "typ": "Aktie",
+     "anz": 120,
+     "kauf": 86.5315,
+     "datum": "19.12.2026 21:00",
+     "letzt": 86.0543,
+     "alt": false
+    },
+    {
+     "t": "NBIS",
+     "n": "Nebius Group",
+     "typ": "Aktie",
+     "anz": 100,
+     "kauf": 99.5131,
+     "datum": "19.12.2026 21:00",
+     "letzt": 93.0998,
+     "alt": false
+    },
+    {
+     "t": "COIN",
+     "n": "Coinbase",
+     "typ": "Aktie",
+     "anz": 110,
+     "kauf": 87.7969,
+     "datum": "19.12.2026 21:00",
+     "letzt": 90.72,
+     "alt": false
+    },
+    {
+     "t": "INTC",
+     "n": "Intel",
+     "typ": "Aktie",
+     "anz": 200,
+     "kauf": 55.1132,
+     "datum": "19.12.2026 21:00",
+     "letzt": 55.4645,
+     "alt": false
+    }
+   ],
+   "verk": [],
+   "tx": [
+    {
+     "a": "k",
+     "t": "MSTR",
+     "n": "MicroStrategy",
+     "anz": 200,
+     "kurs": 55.4413,
+     "d": "2026-12-19",
+     "g": 0
+    },
+    {
+     "a": "k",
+     "t": "SNDK",
+     "n": "Sandisk",
+     "anz": 120,
+     "kurs": 86.5315,
+     "d": "2026-12-19",
+     "g": 0
+    },
+    {
+     "a": "k",
+     "t": "NBIS",
+     "n": "Nebius Group",
+     "anz": 100,
+     "kurs": 99.5131,
+     "d": "2026-12-19",
+     "g": 0
+    },
+    {
+     "a": "k",
+     "t": "COIN",
+     "n": "Coinbase",
+     "anz": 110,
+     "kurs": 87.7969,
+     "d": "2026-12-19",
+     "g": 0
+    },
+    {
+     "a": "k",
+     "t": "INTC",
+     "n": "Intel",
+     "anz": 200,
+     "kurs": 55.1132,
+     "d": "2026-12-19",
+     "g": 0
+    }
+   ],
+   "verlauf": [
+    {
+     "s": "19.12.2026 21:00",
+     "w": 199999.999,
+     "b": null
+    },
+    {
+     "s": "23.12.2026 14:50",
+     "w": 199469.246,
+     "b": null
+    }
+   ],
+   "bench": "",
+   "benchStart": null
+  },
+  {
+   "name": "ETF Top 3 Monate",
+   "start": "19.12.2026 21:00",
+   "startIso": "2026-12-19",
+   "startCash": 200000,
+   "cash": 151314.95,
+   "pos": [
+    {
+     "t": "W1TB.DE",
+     "n": "WisdomTree Cybersecurity UCITS ETF USD Acc",
+     "typ": "ETF",
+     "anz": 210,
+     "kauf": 48.395,
+     "datum": "19.12.2026 21:00",
+     "letzt": 51.7,
+     "alt": false
+    },
+    {
+     "t": "RCRS.DE",
+     "n": "Rize Cybersecurity and Data Privacy UCITS ETF",
+     "typ": "ETF",
+     "anz": 500,
+     "kauf": 13.204,
+     "datum": "19.12.2026 21:00",
+     "letzt": 14.274,
+     "alt": false
+    },
+    {
+     "t": "USPY.DE",
+     "n": "L&G Cyber Security UCITS ETF",
+     "typ": "ETF",
+     "anz": 200,
+     "kauf": 52.84,
+     "datum": "19.12.2026 21:00",
+     "letzt": 56.69,
+     "alt": false
+    },
+    {
+     "t": "CBRS.DE",
+     "n": "First Trust Nasdaq Cybersecurity UCITS ETF Acc",
+     "typ": "ETF",
+     "anz": 170,
+     "kauf": 64.89,
+     "datum": "19.12.2026 21:00",
+     "letzt": 68.89,
+     "alt": false
+    },
+    {
+     "t": "NBTK.DE",
+     "n": "Invesco Nasdaq Biotech UCITS ETF",
+     "typ": "ETF",
+     "anz": 140,
+     "kauf": 73.72,
+     "datum": "19.12.2026 21:00",
+     "letzt": 73.34,
+     "alt": false
+    }
+   ],
+   "verk": [],
+   "tx": [
+    {
+     "a": "k",
+     "t": "W1TB.DE",
+     "n": "WisdomTree Cybersecurity UCITS ETF USD Acc",
+     "anz": 210,
+     "kurs": 48.395,
+     "d": "2026-12-19",
+     "g": 0
+    },
+    {
+     "a": "k",
+     "t": "RCRS.DE",
+     "n": "Rize Cybersecurity and Data Privacy UCITS ETF",
+     "anz": 500,
+     "kurs": 13.204,
+     "d": "2026-12-19",
+     "g": 0
+    },
+    {
+     "a": "k",
+     "t": "USPY.DE",
+     "n": "L&G Cyber Security UCITS ETF",
+     "anz": 200,
+     "kurs": 52.84,
+     "d": "2026-12-19",
+     "g": 0
+    },
+    {
+     "a": "k",
+     "t": "CBRS.DE",
+     "n": "First Trust Nasdaq Cybersecurity UCITS ETF Acc",
+     "anz": 170,
+     "kurs": 64.89,
+     "d": "2026-12-19",
+     "g": 0
+    },
+    {
+     "a": "k",
+     "t": "NBTK.DE",
+     "n": "Invesco Nasdaq Biotech UCITS ETF",
+     "anz": 140,
+     "kurs": 73.72,
+     "d": "2026-12-19",
+     "g": 0
+    }
+   ],
+   "verlauf": [
+    {
+     "s": "19.12.2026 21:00",
+     "w": 200000,
+     "b": null
+    },
+    {
+     "s": "23.12.2026 14:50",
+     "w": 202625.85,
+     "b": null
+    }
+   ],
+   "bench": "",
+   "benchStart": null
+  },
+  {
+   "name": "ETF Flop 3 Monate",
+   "start": "19.12.2026 21:00",
+   "startIso": "2026-12-19",
+   "startCash": 200000,
+   "cash": 148369.1,
+   "pos": [
+    {
+     "t": "URNU.DE",
+     "n": "Global X Uranium UCITS ETF USD Accumulating",
+     "typ": "ETF",
+     "anz": 600,
+     "kauf": 15.902,
+     "datum": "19.12.2026 21:00",
+     "letzt": 16.63,
+     "alt": false
+    },
+    {
+     "t": "U3O8.DE",
+     "n": "HANetf Sprott Uranium Miners UCITS ETF Acc",
+     "typ": "ETF",
+     "anz": 1200,
+     "kauf": 8.896,
+     "datum": "19.12.2026 21:00",
+     "letzt": 8.974,
+     "alt": false
+    },
+    {
+     "t": "WNUC.DE",
+     "n": "WisdomTree Uranium and Nuclear Energy UCITS ETF USD Unhedged Acc",
+     "typ": "ETF",
+     "anz": 300,
+     "kauf": 33.65,
+     "datum": "19.12.2026 21:00",
+     "letzt": 34.855,
+     "alt": false
+    },
+    {
+     "t": "NUKL.DE",
+     "n": "VanEck Uranium and Nuclear Technologies UCITS ETF A",
+     "typ": "ETF",
+     "anz": 300,
+     "kauf": 35.88,
+     "datum": "19.12.2026 21:00",
+     "letzt": 37.2,
+     "alt": false
+    },
+    {
+     "t": "CEBT.DE",
+     "n": "iShares Essential Metals Producers UCITS ETF USD (Acc)",
+     "typ": "ETF",
+     "anz": 1500,
+     "kauf": 7.037,
+     "datum": "19.12.2026 21:00",
+     "letzt": 7.11,
+     "alt": false
+    }
+   ],
+   "verk": [],
+   "tx": [
+    {
+     "a": "k",
+     "t": "URNU.DE",
+     "n": "Global X Uranium UCITS ETF USD Accumulating",
+     "anz": 600,
+     "kurs": 15.902,
+     "d": "2026-12-19",
+     "g": 0
+    },
+    {
+     "a": "k",
+     "t": "U3O8.DE",
+     "n": "HANetf Sprott Uranium Miners UCITS ETF Acc",
+     "anz": 1200,
+     "kurs": 8.896,
+     "d": "2026-12-19",
+     "g": 0
+    },
+    {
+     "a": "k",
+     "t": "WNUC.DE",
+     "n": "WisdomTree Uranium and Nuclear Energy UCITS ETF USD Unhedged Acc",
+     "anz": 300,
+     "kurs": 33.65,
+     "d": "2026-12-19",
+     "g": 0
+    },
+    {
+     "a": "k",
+     "t": "NUKL.DE",
+     "n": "VanEck Uranium and Nuclear Technologies UCITS ETF A",
+     "anz": 300,
+     "kurs": 35.88,
+     "d": "2026-12-19",
+     "g": 0
+    },
+    {
+     "a": "k",
+     "t": "CEBT.DE",
+     "n": "iShares Essential Metals Producers UCITS ETF USD (Acc)",
+     "anz": 1500,
+     "kurs": 7.037,
+     "d": "2026-12-19",
+     "g": 0
+    }
+   ],
+   "verlauf": [
+    {
+     "s": "19.12.2026 21:00",
+     "w": 200000,
+     "b": null
+    },
+    {
+     "s": "23.12.2026 14:50",
+     "w": 201397.40000000002,
+     "b": null
+    }
+   ],
+   "bench": "",
+   "benchStart": null
+  },
+  {
+   "name": "Depot 5",
+   "start": "23.12.2026 14:50",
+   "startIso": "2026-12-23",
+   "startCash": 200000,
+   "cash": 200000,
+   "pos": [],
+   "verk": [],
+   "tx": [],
+   "verlauf": [
+    {
+     "s": "23.12.2026 14:50",
+     "w": 200000,
+     "b": null
+    }
+   ],
+   "bench": "",
+   "benchStart": null
+  },
+  {
+   "name": "Depot 6",
+   "start": "23.12.2026 14:50",
+   "startIso": "2026-12-23",
+   "startCash": 200000,
+   "cash": 200000,
+   "pos": [],
+   "verk": [],
+   "tx": [],
+   "verlauf": [
+    {
+     "s": "23.12.2026 14:50",
+     "w": 200000,
+     "b": null
+    }
+   ],
+   "bench": "",
+   "benchStart": null
+  },
+  {
+   "name": "Depot 7",
+   "start": "23.12.2026 14:50",
+   "startIso": "2026-12-23",
+   "startCash": 200000,
+   "cash": 200000,
+   "pos": [],
+   "verk": [],
+   "tx": [],
+   "verlauf": [
+    {
+     "s": "23.12.2026 14:50",
+     "w": 200000,
+     "b": null
+    }
+   ],
+   "bench": "",
+   "benchStart": null
+  },
+  {
+   "name": "Depot 8",
+   "start": "23.12.2026 14:50",
+   "startIso": "2026-12-23",
+   "startCash": 200000,
+   "cash": 200000,
+   "pos": [],
+   "verk": [],
+   "tx": [],
+   "verlauf": [
+    {
+     "s": "23.12.2026 14:50",
+     "w": 200000,
+     "b": null
+    }
+   ],
+   "bench": "",
+   "benchStart": null
+  }
+ ]
+}
