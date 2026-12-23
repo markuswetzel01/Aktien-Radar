@@ -191,6 +191,7 @@ SCREENER_TEIL = r"""
 #scr .plus{cursor:pointer;font-size:15px;font-weight:bold;color:#1d6f78;border:1px solid #a9cfd0;background:#e3f0f0;border-radius:4px;padding:0 5px;margin-left:2px}
 #scr textarea{width:100%;height:70px;font-size:12px}
 #scr .q{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+#scr .aussen{background:#fff4cf;color:#6b5200;border-radius:9px;padding:1px 7px;font-size:11px;white-space:nowrap}
 </style>
 <div id="scr">
 <h2 id="screener">Screener</h2>
@@ -266,16 +267,23 @@ function filtern() {
   var e = lesen(), such = el('scr-suche').value.trim().toLowerCase(), raus = [];
   schreib(K_AKT, e);
   var idx = {}; SP.forEach(function (s, i) { idx[s[0]] = 6 + i; });
-  D.forEach(function (z) {
-    if (!z[4].some(function (n) { return e.indizes.indexOf(n) >= 0; })) return;
-    if (e.liquide && z[6 + SP.length] === 0) return;
-    if (such && (z[0] + ' ' + z[1] + ' ' + z[3]).toLowerCase().indexOf(such) < 0 && !radarIsinPasst(such, z[0])) return;
+  function passt(z) {
+    if (!z[4].some(function (n) { return e.indizes.indexOf(n) >= 0; })) return false;
+    if (e.liquide && z[6 + SP.length] === 0) return false;
     for (var k in e.filter) {
       var v = z[idx[k]], f = e.filter[k];
-      if (v == null) { if (e.luecken) return; continue; }
-      if (f.min != null && v < f.min) return;
-      if (f.max != null && v > f.max) return;
+      if (v == null) { if (e.luecken) return false; continue; }
+      if (f.min != null && v < f.min) return false;
+      if (f.max != null && v > f.max) return false;
     }
+    return true;
+  }
+  AUSSEN = {};
+  D.forEach(function (z) {
+    // Name, Kürzel oder ISIN (ab 2 Zeichen) finden immer, auch gegen die Filter; reine Sektor-Treffer bleiben gefiltert.
+    var direkt = such.length > 1 && ((z[0] + ' ' + z[1]).toLowerCase().indexOf(such) >= 0 || radarIsinPasst(such, z[0]));
+    if (such && !direkt && (z[0] + ' ' + z[1] + ' ' + z[3]).toLowerCase().indexOf(such) < 0) return;
+    if (!passt(z)) { if (!direkt) return; AUSSEN[z[0]] = 1; }
     raus.push(z);
   });
   var si = sortK === 'name' ? 1 : idx[sortK];
@@ -295,7 +303,7 @@ function kopf() {
     th.onclick = function () { var k = th.dataset.s; if (sortK === k) sortAuf = !sortAuf; else { sortK = k; sortAuf = k === 'name'; } zeigen(); };
   });
 }
-var LETZTE = [];
+var LETZTE = [], AUSSEN = {};
 function zeigen() {
   kopf();
   var r = LETZTE = filtern(), favs = (typeof radarFavs === 'function') ? radarFavs() : [], h = '';
@@ -303,13 +311,13 @@ function zeigen() {
     var an = favs.indexOf(z[0]) >= 0;
     h += '<tr><td class="l"><button class="stern' + (an ? ' an' : '') + '" data-t="' + esc(z[0]) + '">' + (an ? '★' : '☆') + '</button><button class="plus" data-t="' + esc(z[0]) + '" title="In Rechner oder Musterdepot übernehmen">+</button></td>' +
          '<td class="l"><span class="q" style="background:' + (FARBE[z[5]] || '#999') + '" title="' + esc(z[5]) + '"></span>' +
-         '<a href="' + radarLink(z[0]) + '" target="_blank" title="' + esc(z[3]) + '">' + esc(z[1]) + '</a> <span style="color:#888">' + esc(z[0]) + '</span></td>' +
+         '<a href="' + radarLink(z[0]) + '" target="_blank" title="' + esc(z[3]) + '">' + esc(z[1]) + '</a> <span style="color:#888">' + esc(z[0]) + '</span>' + (AUSSEN[z[0]] ? ' <span class="aussen">außerhalb der Filter</span>' : '') + '</td>' +
          '<td class="l" style="color:#666">' + esc(z[4].join(', ')) + '</td>';
     SP.forEach(function (s, i) { h += '<td>' + fmt(z[6 + i], s[2]) + '</td>'; });
     h += '</tr>';
   });
   el('scr-tab').innerHTML = h;
-  el('scr-anzahl').textContent = r.length + ' Treffer von ' + D.length;
+  el('scr-anzahl').textContent = r.length + ' Treffer von ' + D.length + (Object.keys(AUSSEN).length ? ' (' + Object.keys(AUSSEN).length + ' außerhalb der Filter)' : '');
   el('scr-tab').querySelectorAll('.plus').forEach(function (b) {
     b.onclick = function (ev) { ev.stopPropagation(); if (window.radarPlus) radarPlus(b.dataset.t, b); else if (window.rechnerHinzu) rechnerHinzu(b.dataset.t); };
   });
