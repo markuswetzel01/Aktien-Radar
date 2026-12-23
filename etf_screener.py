@@ -7,6 +7,7 @@ import pandas as pd
 import yfinance as yf
 
 import chartanalyse
+import ranking
 import screener
 import topflop
 
@@ -16,6 +17,7 @@ EIGENE = ORDNER / "etf_eigene.csv"   # eigene ETFs: nur ISIN nötig, Rest option
 EIGENE_THEMA = "Eigene ETFs"
 TOPFLOP = []   # [Ticker, Name, Woche, 3M, seit Start] für "Top & Flop"
 ISIN = {}   # Ticker -> ISIN (für Analyse-Links)
+RANKING = []  # Ergebnisse für den Reiter "Ranking"
 CHART = []  # Zeilen für den Chart "ETFs einzeln"
 SPUREN = {}  # Ticker -> [[RSL, Momentum, Kurs EUR], ...] wöchentlich, alt -> neu
 SPUR_WOCHEN = 8
@@ -143,6 +145,7 @@ def etf_html(rsl_tage=130, momentum_tage=20):
             CHART.append({"Ticker": t, "Name": kurzname(z["name"]), "Region": thema or "ETF",
                           "RSL": round(rsl, 4), "Momentum": round(mom, 4), "Quadrant": q,
                           "Umsatz_Mio_EUR": float(u.median()) / 1e6 if len(u) else None, "Kurs_EUR": round(letzter, 2)})
+        vola, maxdd = ranking.risiko(k)
         zeilen.append({
             "Ticker": t, "Name": z["name"], "Region": z["bereich"], "Sektor": info,
             "Indizes": z["themen"], "Quadrant": q, "Liquide": True,
@@ -150,12 +153,17 @@ def etf_html(rsl_tage=130, momentum_tage=20):
             "Abstand_200T": (letzter / float(k.iloc[-200:].mean()) - 1) * 100 if len(k) >= 200 else None,
             "Abstand_52W_Hoch": (letzter / float(k.iloc[-250:].max()) - 1) * 100,
             "R6M": _rendite(k, months=6), "R1J": _rendite(k, years=1), "R3J": _rendite(k, years=3),
+            "Vola": vola, "MaxDD": maxdd,
             "TER": z.get("ter"), "Groesse": z.get("groesse_mio"),
             "Umsatz_Mio_EUR": float(u.median()) / 1e6 if len(u) else None,   # Xetra-Kurse sind in EUR
         })
     print(f"ETF-Screener: {len(zeilen)} ETFs ausgewertet" + (f", ohne Kurse: {', '.join(fehlt)}" if fehlt else "."))
     if not zeilen:
         return ""
+    try:
+        RANKING[:] = ranking.etfs(zeilen, EIGENE_THEMA)
+    except Exception as e:   # Ranking darf den Screener nicht verhindern
+        print(f"ETF-Ranking übersprungen: {e}")
     df = pd.DataFrame(zeilen)
     chartanalyse.fundamente(df, SPALTEN, typ="ETF")
     themen = list(dict.fromkeys(n for ts in liste["themen"] for n in ts if n != EIGENE_THEMA))

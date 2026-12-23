@@ -28,6 +28,7 @@ import depots
 import rechner
 import topflop
 import chartanalyse
+import ranking
 import screener
 
 # ---------------- Einstellungen ----------------
@@ -890,6 +891,13 @@ def main():
         print(f"ISIN-Suche übersprungen ({e})")
     tf_aktien = [[z["Ticker"], z["Name"]] + [None if v is None else round(v, 2) for v in z["TF"]]
                  for _, z in df[ist_aktie & df["Liquide"]].iterrows()]
+    try:
+        roh = screener.ranking_rohdaten()
+        fx_rk = {**eur_kurse({(r or {}).get("fw") for r in roh.values()} - set(fx) - {"", None}), **fx}
+        ranking_teil = ranking.html(ranking.aktien(df[ist_aktie], roh, fx_rk), etf_screener.RANKING, stand)
+    except Exception as e:   # Ranking darf die Seite nicht verhindern
+        print(f"Ranking übersprungen: {e}")
+        ranking_teil = "<h2 id='ranking'>Ranking</h2><p>Ranking nicht verfügbar.</p>"
     html = ["<!DOCTYPE html><html lang='de'><head><meta charset='utf-8'>",
             "<title>Deine Super-Finanz-App</title>",
             "<link rel='manifest' href='manifest.json'>",
@@ -914,6 +922,7 @@ def main():
             LINK_JS, SEITEN_JS, rechner.TABS_TEIL,
             "<section data-tab='aktien'>", screener_teil, "</section>",
             "<section data-tab='etf'>", etf_teil or "<p>ETF-Screener nicht verfügbar.</p>", "</section>",
+            "<section data-tab='ranking'>", ranking_teil, "</section>",
             "<section data-tab='topflop'>", topflop.html(tf_aktien, etf_screener.TOPFLOP, stand), "</section>",
             "<section data-tab='rechner'>", rechner.rechner_html(kurse_rechner), "</section>",
             "<section data-tab='depots'>", depots.depots_html(stand, datetime.now().strftime("%Y-%m-%d"), md_verlauf, md), "</section>",

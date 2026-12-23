@@ -14,11 +14,14 @@ from pathlib import Path
 
 import pandas as pd
 
+import ranking
+
 ORDNER = Path(__file__).resolve().parent
 CACHE = ORDNER / "fundamental_cache.json"
 PARAMETER = ORDNER / "screener_parameter.json"
 
 FUND_MAX_ALTER_TAGE = 7   # Fundamentaldaten höchstens so alt, sonst neu laden
+FUND_VERSION = 2         # erhöhen, wenn neue Felder dazukommen: Cache wird dann einmal neu geladen
 FUND_THREADS = 2          # parallele Abrufe bei Yahoo (höher = schneller, aber Sperrgefahr)
 
 # Yahoo-Feld -> (eigener Name, Faktor)
@@ -40,13 +43,19 @@ def _abruf(ticker):
     import yfinance as yf
     for versuch in range(3):
         try:
-            info = yf.Ticker(ticker).info or {}
+            tk = yf.Ticker(ticker)
+            info = tk.info or {}
             if not info or len(info) < 5:
                 raise ValueError("leer")
             d = {name: (round(float(info[feld]) * f, 2) if isinstance(info.get(feld), (int, float)) else None)
                  for feld, (name, f) in FELDER.items()}
             d["Aktien_Anzahl"] = info.get("sharesOutstanding") or info.get("impliedSharesOutstanding")
             d["Sektor"] = info.get("sector") or ""
+            try:                                # Zusatzdaten fürs Ranking; dürfen den Screener nicht stören
+                d["_rk"] = ranking.rohdaten(tk, info)
+            except Exception:
+                d["_rk"] = None
+            d["_v"] = FUND_VERSION
             d["_stand"] = datetime.now().strftime("%Y-%m-%d")
             return ticker, d
         except Exception:
@@ -61,7 +70,7 @@ def fundamentaldaten(tickers):
     except Exception:
         cache = {}
     heute = datetime.now()
-    neu = [t for t in tickers if t not in cache or cache[t].get("_fehlt") or
+    neu = [t for t in tickers if t not in cache or cache[t].get("_fehlt") or cache[t].get("_v") != FUND_VERSION or
            (heute - datetime.strptime(cache[t].get("_stand", "2000-01-01"), "%Y-%m-%d")).days > FUND_MAX_ALTER_TAGE]
     if neu:
         print(f"Fundamentaldaten: lade {len(neu)} von {len(tickers)} neu (Rest aus Cache) ...")
@@ -76,6 +85,14 @@ def fundamentaldaten(tickers):
     zeilen = [{"Ticker": t, **{k: v for k, v in cache[t].items() if not k.startswith("_")}}
               for t in tickers if t in cache and not cache[t].get("_fehlt")]   # Fehlende: nächster Lauf
     return pd.DataFrame(zeilen)
+
+
+def ranking_rohdaten():
+    """Zusatzdaten fürs Ranking aus dem Cache: Ticker -> Dict."""
+    try:
+        return {t: d.get("_rk") for t, d in json.loads(CACHE.read_text(encoding="utf-8")).items()}
+    except Exception:
+        return {}
 
 
 def parameter_laden():
