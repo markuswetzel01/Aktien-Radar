@@ -85,7 +85,7 @@ KLICK_JS = "radarInit(document.getElementById('{plot_id}'));"
 # Favoriten: werden im Browser gespeichert (pro Gerät) und mit Spur der letzten Wochen gezeichnet
 SEITEN_JS = r"""
 <style>
-.radar-zoom{margin:6px 0 2px;font-size:14px;position:sticky;top:var(--kopf2,0px);z-index:18;background:#fff;padding:4px 0}.radar-zoom button{font-size:18px;min-width:44px;height:38px;margin-right:6px;border:1px solid #bbb;border-radius:8px;background:#f7f7f7;cursor:pointer}.radar-zoom button[data-z=null]{font-size:14px}.radar-zoom span{display:none;color:#666;margin-left:6px}.radar-zoom.an span{display:inline}
+.radar-zoom{margin:6px 0 2px;font-size:14px;position:sticky;top:var(--kopf2,0px);z-index:18;background:#fff;padding:4px 0}.radar-zoom.schwebt{position:fixed;top:0;left:0;margin:0;padding:6px 8px;transform-origin:0 0;box-shadow:0 2px 8px rgba(0,0,0,.25);border-radius:0 0 10px 0;z-index:40}.radar-platz{display:none}.radar-platz.an{display:block}.radar-zoom button{font-size:18px;min-width:44px;height:38px;margin-right:6px;border:1px solid #bbb;border-radius:8px;background:#f7f7f7;cursor:pointer}.radar-zoom button[data-z=null]{font-size:14px}.radar-zoom span{display:none;color:#666;margin-left:6px}.radar-zoom.an span{display:inline}
 #radar-tabs{position:sticky;top:var(--kopf1,0px);z-index:19;background:#fff}
 #radar-favs{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid #ddd;padding:8px 4px;font-size:14px}
 #radar-favs .chip{display:inline-block;background:#fff6d6;border:1px solid #e0c060;border-radius:14px;padding:3px 6px 3px 10px;margin:2px}
@@ -157,19 +157,82 @@ function radarInit(gd) {
       gd._punkte[c[1]] = { x: isFinite(x) ? x : letzter[0], y: isFinite(y) ? y : letzter[1], name: c[0], kurs: c[4] || '–' };
     });
   });
-  gd.on('plotly_click', function (d) { var c = d.points[0].customdata; if (c) radarKlick(c[1]); });
+  gd.on('plotly_click', function (d) { if (Date.now() - (gd._pinchZeit || 0) < 700) return; var c = d.points[0].customdata; if (c) radarKlick(c[1]); });
   var leiste = document.createElement('div'); leiste.className = 'radar-zoom';
   leiste.innerHTML = '<button type="button" data-z="rein" title="10 % hineinzoomen">+</button>' +
     '<button type="button" data-z="raus" title="10 % herauszoomen">&minus;</button>' +
     '<button type="button" data-z="null">Ganzes Bild</button>' +
-    '<span>Gezoomt: mit einem Finger oder der Maus verschieben</span>';
+    '<span>Gezoomt: mit einem Finger oder der Maus verschieben · zwei Finger zoomen</span>';
   leiste.onclick = function (e) { var z = e.target.getAttribute('data-z'); if (z) radarZoom(gd, z); };
   gd.parentNode.insertBefore(leiste, gd);
-  gd._zoomLeiste = leiste;
+  var platz = document.createElement('div'); platz.className = 'radar-platz'; gd.parentNode.insertBefore(platz, gd);
+  gd._zoomLeiste = leiste; gd._zoomPlatz = platz;
+  radarPinch(gd);
   gd.on('plotly_relayout', function () {       // erst nach dem Neuzeichnen beschriften, sonst verwirft Plotly die Texte
     clearTimeout(gd._beschriftTimer); gd._beschriftTimer = setTimeout(function () { radarBeschriften(gd); }, 60);
   });
   RADAR_PLOTS.push(gd); radarZeichnen(gd);
+}
+// Zwei Finger im Chart: Chart zoomen statt der ganzen Seite (iPhone/iPad)
+function radarPinch(gd) {
+  var st = null, plan = null;
+  gd.style.touchAction = 'pan-x pan-y';           // Seite darf mit einem Finger scrollen, aber nicht über dem Chart zoomen
+  function mitte(t) { return [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2]; }
+  function abst(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1; }
+  function daten(px, py) {                        // Bildschirmpunkt -> Werte im Chart (zu Beginn der Geste)
+    var r = gd.getBoundingClientRect(), s = gd._fullLayout._size;
+    return [st.xa0 + (px - r.left - s.l) / s.w * (st.xa1 - st.xa0), st.ya1 - (py - r.top - s.t) / s.h * (st.ya1 - st.ya0)];
+  }
+  gd.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 2 || !gd._xb) return;
+    var fl = gd._fullLayout;
+    st = { xa0: fl.xaxis.range[0], xa1: fl.xaxis.range[1], ya0: fl.yaxis.range[0], ya1: fl.yaxis.range[1], d: abst(e.touches) };
+    st.m = daten.apply(null, mitte(e.touches)); gd._pinchZeit = Date.now();
+    e.preventDefault(); e.stopPropagation();
+  }, { passive: false, capture: true });
+  gd.addEventListener('touchmove', function (e) {
+    if (!st || e.touches.length !== 2) return;
+    e.preventDefault(); e.stopPropagation(); gd._pinchZeit = Date.now();
+    var f = st.d / abst(e.touches), bx = gd._xb, by = gd._yb;
+    var wx = (st.xa1 - st.xa0) * f, wy = (st.ya1 - st.ya0) * f;
+    if (wx >= (bx[1] - bx[0]) * 0.999) { plan = 'null'; } else {
+      wx = Math.max(wx, (bx[1] - bx[0]) * 0.03); wy = Math.max(wy, (by[1] - by[0]) * 0.03);
+      var m = mitte(e.touches), r = gd.getBoundingClientRect(), s = gd._fullLayout._size;
+      var ax = (m[0] - r.left - s.l) / s.w, ay = (m[1] - r.top - s.t) / s.h;   // Finger-Mitte bleibt auf demselben Wert
+      var x0 = st.m[0] - ax * wx, y1 = st.m[1] + ay * wy;
+      plan = { 'xaxis.range': [x0, x0 + wx], 'yaxis.range': [y1 - wy, y1], dragmode: 'pan' };
+    }
+    if (!gd._pinchRaf) gd._pinchRaf = requestAnimationFrame(function () {
+      gd._pinchRaf = null; if (!plan) return;
+      if (plan === 'null') radarZoom(gd, 'null'); else { Plotly.relayout(gd, plan); gd._zoomLeiste.classList.add('an'); }
+      plan = null;
+    });
+  }, { passive: false, capture: true });
+  function ende(e) { if (st && e.touches.length < 2) { st = null; gd._pinchZeit = Date.now(); } }
+  gd.addEventListener('touchend', ende, { capture: true });
+  gd.addEventListener('touchcancel', ende, { capture: true });
+}
+// Seite mit zwei Fingern vergrößert (iPhone): Zoom-Leiste des sichtbaren Charts oben am Bildschirm mitführen
+function radarSchwebe() {
+  var vv = window.visualViewport; if (!vv) return;
+  var gross = vv.scale > 1.05, wahl = null, mitteY = vv.offsetTop + vv.height / 2;
+  if (gross) RADAR_PLOTS.forEach(function (gd) {
+    if (!gd.offsetParent) return;                   // Reiter nicht sichtbar
+    var r = gd.getBoundingClientRect();
+    if (r.top - 50 < mitteY && r.bottom > mitteY) wahl = gd;
+  });
+  RADAR_PLOTS.forEach(function (gd) {
+    var l = gd._zoomLeiste, p = gd._zoomPlatz;
+    if (gd === wahl) {
+      if (!l.classList.contains('schwebt')) { p.style.height = l.offsetHeight + 8 + 'px'; p.classList.add('an'); l.classList.add('schwebt'); }
+      l.style.transform = 'translate(' + vv.offsetLeft + 'px,' + vv.offsetTop + 'px) scale(' + (1 / vv.scale) + ')';
+    } else if (l.classList.contains('schwebt')) { l.classList.remove('schwebt'); l.style.transform = ''; p.classList.remove('an'); }
+  });
+}
+if (window.visualViewport) {
+  var radarSchwebeRaf = null, radarSchwebePlan = function () { if (!radarSchwebeRaf) radarSchwebeRaf = requestAnimationFrame(function () { radarSchwebeRaf = null; radarSchwebe(); }); };
+  visualViewport.addEventListener('resize', radarSchwebePlan); visualViewport.addEventListener('scroll', radarSchwebePlan);
+  window.addEventListener('scroll', radarSchwebePlan, { passive: true });
 }
 function radarBeschriften(gd) {
   if (!gd._xb) return;
