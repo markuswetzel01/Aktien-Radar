@@ -284,6 +284,7 @@ TEIL = r"""
 #rk .bal{display:inline-flex;width:130px;height:12px;background:#eee;border-radius:3px;overflow:hidden;vertical-align:middle;margin-left:6px}
 #rk .bal i{display:block;height:100%}
 #rk .warn{color:#a65b00;font-weight:bold}
+#rk .thema{font-size:11.5px;background:#eef1f5;border-radius:8px;padding:1px 7px;color:#444}
 #rk .auf{border:0;background:none;cursor:pointer;font-size:13px;padding:2px 4px}
 #rk .kn{cursor:pointer;font-size:14px;font-weight:bold;color:#1a5fb4;border:1px solid #9bb7e0;background:#eef4fc;border-radius:4px;padding:0 6px}
 #rk .detail{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;white-space:normal;text-align:left;padding:4px 2px 8px}
@@ -316,7 +317,7 @@ var REGELN = {
      '<li><b>Qualität:</b> Umsatzwachstum 6 P., Gewinnwachstum 8 P. (jeweils letztes Quartal ggü. Vorjahr), operative Marge 6 P.</li>' +
      '<li><b>Bewertung:</b> erwartetes KGV 10 P. (10 = voll, 25 = 0), KGV ggü. Median der Branche 5 P.</li></ul>' +
      '<p>Versorger und Immobilienwerte haben von Natur aus höhere Schulden und schneiden bei der Sicherheit schlechter ab.</p>',
-  e: '<p>Verglichen wird nur innerhalb eines Themas. Die ETF-Liste enthält je Thema vor allem die Besten der letzten 3 Jahre, sie ist also schon vorausgewählt.</p><ul>' +
+  e: '<p>Rendite und Schwankung werden mit dem eigenen Thema verglichen, auch in der Ansicht „Alle Themen“. Ein hoher Rang heißt dort: stark im eigenen Thema, nicht höchste Rendite von allen. Die ETF-Liste enthält je Thema vor allem die Besten der letzten 3 Jahre, sie ist also schon vorausgewählt.</p><ul>' +
      '<li><b>Kosten:</b> TER 25 P. (0,1 % = voll, 0,8 % = 0)</li>' +
      '<li><b>Rendite 3 Jahre:</b> 25 P., Abstand zum Median des Themas (+5 Punkte pro Jahr = voll, −5 = 0)</li>' +
      '<li><b>Schwankung:</b> Schwankung 12 P. und größter Rückgang 13 P., jeweils ggü. Median des Themas</li>' +
@@ -337,21 +338,21 @@ function wechseln(a) {
   el('glabel').textContent = a === 'a' ? 'Branche' : 'Thema';
   el('ixl').style.display = a === 'a' ? '' : 'none';
   if (a === 'a') { auswahl(el('gruppe'), gruppen('g').sort(), 'Alle'); auswahl(el('index'), gruppen('ix').sort(), 'Alle'); }
-  else auswahl(el('gruppe'), gruppen('ix'), '');
+  else auswahl(el('gruppe'), gruppen('ix'), 'Alle Themen');
   el('regeln').innerHTML = REGELN[a] + '<p>Fehlen Werte, wird auf die vorhandenen Punkte hochgerechnet. Unter ' + MIN + ' % Datenabdeckung gibt es keinen Rang.</p>';
   zeigen();
 }
 function wert(z) { return SORT === -1 ? z.p : SORT === -2 ? z.r : z.b[SORT]; }
 function zeile(z, rang) {
   var bal = z.b.map(function (p, i) { return p ? '<i style="width:' + p + '%;background:' + F[i] + '"></i>' : ''; }).join('');
-  var h = '<tr class="z" data-t="' + esc(z.t) + '"><td>' + (rang || '–') + '</td><td class="l"><button class="auf" aria-expanded="' + !!OFFEN[z.t] + '" aria-label="Teilpunkte zu ' + esc(z.n) + '">' + (OFFEN[z.t] ? '▾' : '▸') + '</button>' +
-    '<a class="name" href="' + radarLink(z.t) + '" target="_blank" title="' + esc(z.n) + '">' + esc(z.n) + '</a> <span class="hinweis">' + esc(z.t) + '</span>' +
+  var h = '<tr class="z" data-t="' + esc(z.t + '|' + z.g) + '"><td>' + (rang || '–') + '</td><td class="l"><button class="auf" aria-expanded="' + !!OFFEN[z.t + '|' + z.g] + '" aria-label="Teilpunkte zu ' + esc(z.n) + '">' + (OFFEN[z.t + '|' + z.g] ? '▾' : '▸') + '</button>' +
+    '<a class="name" href="' + radarLink(z.t) + '" target="_blank" title="' + esc(z.n) + '">' + esc(z.n) + '</a> <span class="hinweis">' + esc(z.t) + '</span>' + (ART === 'e' && !el('gruppe').value ? ' <span class="thema">' + esc(z.g) + '</span>' : '') +
     (z.w.length ? ' <span class="warn" title="' + esc(z.w.join('\n')) + '">⚠</span>' : '') + '</td>' +
     '<td><button class="kn plus" data-t="' + esc(z.t) + '" title="In Rechner oder Musterdepot" aria-label="' + esc(z.n) + ' übernehmen">+</button></td>' +
     '<td class="l"><b>' + pr(z.p, 0) + '</b><span class="bal">' + bal + '</span></td>';
   z.b.forEach(function (p) { h += '<td>' + pr(p, 0) + '</td>'; });
   h += '<td>' + pr(z.r, 1) + ' %</td><td>' + z.ab + ' %</td></tr>';
-  if (OFFEN[z.t]) {
+  if (OFFEN[z.t + '|' + z.g]) {
     h += '<tr><td colspan="' + (6 + z.b.length) + '"><div class="detail">' + B[ART].map(function (b, i) {
       return '<div style="--f:' + F[i] + '"><b>' + esc(b[1]) + '</b>' + z.d.filter(function (d) { return d[0] === b[0]; }).map(function (d) {
         return '<p>' + esc(d[1]) + ': ' + esc(d[2]) + '<br><b>' + (d[3] == null ? 'nicht gewertet' : pr(d[3], 1) + ' von ' + d[4] + ' P.') + '</b></p>'; }).join('') + '</div>';
@@ -366,19 +367,19 @@ function zeigen() {
            (!s || (x.n + ' ' + x.t).toLowerCase().indexOf(s) >= 0) && (!sauber || !x.w.length);
   });
   var mit = z.filter(function (x) { return x.ab >= MIN && x.p != null; }), ohne = z.filter(function (x) { return mit.indexOf(x) < 0; });
-  var rang = {}; mit.slice().sort(function (a, b) { return b.p - a.p; }).forEach(function (x, i) { rang[x.t] = i + 1; });
+  var rang = {}; mit.slice().sort(function (a, b) { return b.p - a.p; }).forEach(function (x, i) { rang[x.t + '|' + x.g] = i + 1; });
   function sort(a, b) { var x = wert(a), y = wert(b); if (x == null) return 1; if (y == null) return -1; return AUF ? x - y : y - x; }
   mit.sort(sort); ohne.sort(sort);
   var sp = [['Punkte', -1]].concat(B[ART].map(function (b, i) { return [b[1], i]; })).concat([[ART === 'a' ? 'Div.-Rendite' : 'Rendite 3 J.', -2]]);
   el('kopf').innerHTML = '<tr><th style="cursor:default">Rang</th><th class="l" style="cursor:default">Name</th><th style="cursor:default"></th>' + sp.map(function (c, i) {
     return '<th data-s="' + c[1] + '"' + (i ? '' : ' class="l"') + '>' + esc(c[0]) + (SORT === c[1] ? (AUF ? ' ▲' : ' ▼') : '') + '</th>'; }).join('') + '<th style="cursor:default">Daten</th></tr>';
   el('kopf').querySelectorAll('th[data-s]').forEach(function (th) { th.onclick = function () { var k = +th.dataset.s; if (SORT === k) AUF = !AUF; else { SORT = k; AUF = false; } zeigen(); }; });
-  var h = mit.slice(0, ZAHL).map(function (x) { return zeile(x, rang[x.t]); }).join('');
+  var h = mit.slice(0, ZAHL).map(function (x) { return zeile(x, rang[x.t + '|' + x.g]); }).join('');
   if (ohne.length && mit.length <= ZAHL) h += '<tr><td colspan="11" class="l hinweis" style="background:#f7f7f7">Ohne Rang: zu wenig Daten (' + ohne.length + ')</td></tr>' +
     ohne.slice(0, ZAHL).map(function (x) { return zeile(x, 0); }).join('');
   el('tab').innerHTML = h || '<tr><td colspan="11" class="l hinweis">Keine Treffer.</td></tr>';
   el('mehr').style.display = mit.length > ZAHL ? '' : 'none';
-  el('info').textContent = mit.length + ' mit Rang, ' + ohne.length + ' ohne Rang · Rang gilt innerhalb der Auswahl · Stand: ' + STAND +
+  el('info').textContent = mit.length + ' mit Rang, ' + ohne.length + ' ohne Rang · ' + (ART === 'e' && !g ? 'Punkte für Rendite und Schwankung gelten ggü. dem eigenen Thema, nicht ggü. allen ETFs' : 'Rang gilt innerhalb der Auswahl') + ' · Stand: ' + STAND +
     ' · Sortierhilfe, keine Renditeprognose und keine Anlageberatung. Zeile antippen zeigt die Teilpunkte.';
   el('tab').querySelectorAll('tr.z').forEach(function (tr) { tr.onclick = function (ev) {
     if (ev.target.closest('a')) return; var t = tr.dataset.t; OFFEN[t] = !OFFEN[t]; zeigen(); }; });
