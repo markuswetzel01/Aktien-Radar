@@ -194,7 +194,7 @@ SCREENER_TEIL = r"""
 </style>
 <div id="scr">
 <h2 id="screener">Screener</h2>
-<fieldset><legend>Universum</legend><div class="ix" id="scr-ix"></div></fieldset>
+<fieldset><legend>Universum</legend><div class="leiste" style="margin-top:0"><button id="scr-alle">Alle an</button><button id="scr-keine">Alle aus</button><span id="scr-gewaehlt" style="color:#52657a;font-size:13px"></span></div><div class="ix" id="scr-ix"></div></fieldset>
 <fieldset><legend>Parameter <span style="font-weight:normal;color:#666">(leer = egal)</span></legend>
 <div class="leiste">Vorlage: <select id="scr-vorlage"></select>
 <button id="scr-speichern">Als eigene Vorlage speichern</button>
@@ -262,6 +262,7 @@ function vorlagenListe(wahl) {
 }
 
 function filtern() {
+  el('scr-gewaehlt').textContent = el('scr-ix').querySelectorAll('input:checked').length + ' von ' + IX.length + ' gewählt';
   var e = lesen(), such = el('scr-suche').value.trim().toLowerCase(), raus = [];
   schreib(K_AKT, e);
   var idx = {}; SP.forEach(function (s, i) { idx[s[0]] = 6 + i; });
@@ -319,6 +320,9 @@ function zeigen() {
 function geaendert() { el('scr-vorlage').value = ''; zeigen(); }
 
 el('scr-ix').onchange = geaendert;
+function alleSetzen(an) { el('scr-ix').querySelectorAll('input').forEach(function (i) { i.checked = an; }); geaendert(); }
+el('scr-alle').onclick = function () { alleSetzen(true); };
+el('scr-keine').onclick = function () { alleSetzen(false); };
 el('scr-par').oninput = geaendert;
 el('scr-luecken').onchange = geaendert;
 el('scr-liquide').onchange = geaendert;
