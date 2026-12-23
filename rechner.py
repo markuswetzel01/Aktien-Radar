@@ -260,28 +260,41 @@ if (document.readyState === 'complete') rechnen(); else window.addEventListener(
 
 TABS_TEIL = r"""
 <style>
-#radar-tabs{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0 14px;border-bottom:2px solid #ccc}
-#radar-tabs button{font-size:15px;padding:8px 14px;border:1px solid #ccc;border-bottom:0;background:#f3f3f3;
-  border-radius:6px 6px 0 0;cursor:pointer;margin-bottom:-2px}
-#radar-tabs button.an{background:#fff;font-weight:bold;border-bottom:2px solid #fff}
+#radar-tabs{margin:10px 0 14px}
+#radar-tabs .gruppen{display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid #14324f}
+#radar-tabs .gruppen button{font-size:16px;padding:9px 18px;border:1px solid #ccc;border-bottom:0;background:#f3f3f3;border-radius:6px 6px 0 0;cursor:pointer}
+#radar-tabs .gruppen button.an{background:#14324f;color:#fff;font-weight:bold;border-color:#14324f}
+#radar-tabs .unter{display:none;gap:4px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid #ddd}
+#radar-tabs .unter.an{display:flex}
+#radar-tabs .unter button{font-size:14px;padding:6px 12px;border:1px solid #ccc;background:#fff;border-radius:15px;cursor:pointer}
+#radar-tabs .unter button.an{background:#eef4fc;border-color:#1a5fb4;color:#1a5fb4;font-weight:bold}
+@media(max-width:600px){#radar-tabs .gruppen button{font-size:14px;padding:8px 10px}#radar-tabs .unter button{font-size:13px;padding:5px 9px}}
 </style>
-<div id="radar-tabs">
-<button data-tab="aktien">Aktien-Screener</button><button data-tab="etf">ETF-Screener</button><button data-tab="ranking">Ranking</button><button data-tab="topflop">Top &amp; Flop</button>
-<button data-tab="rechner">Rechner</button><button data-tab="meindepot">Mein Depot</button><button data-tab="depots">Musterdepots</button><button data-tab="charts">Charts</button><button data-tab="analyse">Chartanalyse</button>
+<div id="radar-tabs"><div class="gruppen">
+<button data-g="start">Start</button><button data-g="finden">Finden</button><button data-g="pruefen">Prüfen</button><button data-g="geld">Mein Geld</button>
 <span style="margin-left:auto;align-self:center;font-size:13px">Analyse öffnen mit <select id="radar-link"></select></span></div>
+<div class="unter" data-g="finden"><button data-tab="aktien">Aktien-Screener</button><button data-tab="etf">ETF-Screener</button><button data-tab="ranking">Ranking</button><button data-tab="topflop">Top &amp; Flop</button></div>
+<div class="unter" data-g="pruefen"><button data-tab="charts">Charts</button><button data-tab="analyse">Chartanalyse</button></div>
+<div class="unter" data-g="geld"><button data-tab="meindepot">Mein Depot</button><button data-tab="depots">Musterdepots</button><button data-tab="rechner">Rechner</button></div></div>
 <script>
+var RADAR_GRUPPEN = { start: ['start'], finden: ['aktien', 'etf', 'ranking', 'topflop'], pruefen: ['charts', 'analyse'], geld: ['meindepot', 'depots', 'rechner'] }, RADAR_ZULETZT = {};
 window.radarTab = function (name) {
+  var g = Object.keys(RADAR_GRUPPEN).filter(function (k) { return RADAR_GRUPPEN[k].indexOf(name) >= 0; })[0];
+  RADAR_ZULETZT[g] = name;
+  document.querySelectorAll('#radar-tabs [data-g]').forEach(function (b) { b.classList.toggle('an', b.dataset.g === g); });
+  var favs = document.getElementById('radar-favs'); if (favs) favs.style.display = name === 'aktien' || name === 'charts' ? '' : 'none';
+  if (name === 'start' && window.startNeu) window.startNeu();
   document.querySelectorAll('section[data-tab]').forEach(function (s) { s.style.display = s.dataset.tab === name ? '' : 'none'; });
-  document.querySelectorAll('#radar-tabs button').forEach(function (b) { b.classList.toggle('an', b.dataset.tab === name); });
-  try { localStorage.setItem('radar_tab', name); } catch (e) {}
-  if (history.replaceState) history.replaceState(null, '', '#' + name);
+  document.querySelectorAll('#radar-tabs .unter button').forEach(function (b) { b.classList.toggle('an', b.dataset.tab === name); });
+  try { history.replaceState(null, '', '#' + name); } catch (e) {}   // in eingebetteten Vorschauen gesperrt
   if (name === 'charts' && window.Plotly) document.querySelectorAll('section[data-tab=charts] .js-plotly-plot').forEach(function (p) { Plotly.Plots.resize(p); });
   if (name === 'rechner' && window.rechnerZeichnen) window.rechnerZeichnen();
   if (name === 'meindepot' && window.meinDepotZeigen) window.meinDepotZeigen();
   if (name === 'depots' && window.depotsZeigen) window.depotsZeigen();
   if (name === 'analyse' && window.analyseZeigen) window.analyseZeigen();
 };
-document.querySelectorAll('#radar-tabs button').forEach(function (b) { b.onclick = function () { radarTab(b.dataset.tab); }; });
+document.querySelectorAll('#radar-tabs .unter button').forEach(function (b) { b.onclick = function () { radarTab(b.dataset.tab); }; });
+document.querySelectorAll('#radar-tabs .gruppen button').forEach(function (b) { b.onclick = function () { radarTab(RADAR_ZULETZT[b.dataset.g] || RADAR_GRUPPEN[b.dataset.g][0]); }; });
 (function () {
   var s = document.getElementById('radar-link'), h = '';
   Object.keys(RADAR_PLATTFORMEN).forEach(function (k) { h += '<option value="' + k + '">' + RADAR_PLATTFORMEN[k][0] + '</option>'; });
@@ -292,12 +305,12 @@ document.querySelectorAll('#radar-tabs button').forEach(function (b) { b.onclick
   };
 })();
 window.addEventListener('DOMContentLoaded', function () {
-  var h = location.hash.replace('#', ''), gespeichert = null;
-  try { gespeichert = localStorage.getItem('radar_tab'); } catch (e) {}
-  var namen = ['aktien', 'etf', 'ranking', 'topflop', 'rechner', 'meindepot', 'depots', 'charts', 'analyse'];
+  var h = location.hash.replace('#', '');
+  var namen = ['start', 'aktien', 'etf', 'ranking', 'topflop', 'rechner', 'meindepot', 'depots', 'charts', 'analyse'];
   var alt = { 'screener': 'aktien', 'etf-screener': 'etf' };
   h = alt[h] || h;
-  radarTab(namen.indexOf(h) >= 0 ? h : (namen.indexOf(gespeichert) >= 0 ? gespeichert : 'aktien'));
+  radarTab(namen.indexOf(h) >= 0 ? h : 'start');
+  window.addEventListener('hashchange', function () { var x = location.hash.replace('#', ''); if (namen.indexOf(x) >= 0) radarTab(x); });
 });
 </script>
 """

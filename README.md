@@ -97,3 +97,7 @@ Die Daten kommen weiterhin von Yahoo und justETF.
 ## Mein Depot
 
 `mein_depot.py`: echte Bestände mit Krisen-Ampel (Rückgang vom Höchststand, bereinigt um Käufe und Verkäufe). Die Bestände liegen nur im Browser und werden nie ins Repository geschrieben; Übertragung auf andere Geräte per Sicherungstext.
+
+## Startseite und Gruppen
+
+`startseite.py`: Übersicht mit Krisen-Ampel, Musterdepots ggü. Welt-ETF, Märkten und Marktbreite. Die Reiter sind in Start, Finden, Prüfen und Mein Geld gruppiert (`TABS_TEIL` in `rechner.py`).

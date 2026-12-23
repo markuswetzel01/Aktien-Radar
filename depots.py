@@ -381,6 +381,7 @@ function zeigen() {
   }).join('');
   el('stand').textContent = 'Kursstand: Lauf vom ' + STAND + '. Werte ohne Steuern. Der wöchentliche Lauf holt Kurse für alle Werte in ' +
     'musterdepots.json und berechnet den Verlauf aus Käufen und Verkäufen (Wochenschluss, Fremdwährung zum aktuellen Kurs umgerechnet).';
+  if (window.startNeu) startNeu();
   zeichnen(d, b);
 }
 function zeichnen(d, b) {
@@ -429,6 +430,7 @@ el('token-weg').onclick = function () {
   status('Schlüssel entfernt. Depots werden nur noch gelesen.', 'warn');
 };
 window.depotsZeigen = zeigen;
+window.depotsStatus = function () { return Z.depots.map(function (d) { return { name: d.name, iso: d.startIso, perf: bewerten(d).perf, aktiv: d.pos.length > 0 || d.tx.length > 0 }; }); };
 function start() {
   var opt = '<option value="">– keinem –</option>', k = K();
   Object.keys(k).filter(function (t) { return k[t].t === 'ETF'; }).sort(function (a, c) { return k[a].n.localeCompare(k[c].n); })

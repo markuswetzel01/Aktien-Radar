@@ -148,6 +148,7 @@ function zeigen() {
       '</td><td><button class="klein" data-i="' + i + '">Ändern</button></td></tr>';
   }).join('') || '<tr><td colspan="8" class="l hinweis">Noch nichts eingetragen.</td></tr>';
   el('pos').querySelectorAll('button').forEach(function (b) { b.onclick = function () { aendern(+b.dataset.i); }; });
+  if (window.startNeu) startNeu();
   el('info').innerHTML = (GEHT ? 'Deine Bestände liegen nur in diesem Browser, nicht auf GitHub.' : '<b class="minus">Dieser Browser speichert nichts. Bitte unten einen Sicherungstext erzeugen.</b>') +
     ' Kurse vom ' + esc(STAND) + ', sie ändern sich erst mit dem nächsten Radar-Lauf (montags), nicht im Tagesverlauf. Reserve und Cash zählen beim Rückgang nicht mit. Keine Anlageberatung.';
 }
@@ -204,6 +205,11 @@ function los() {
   if (Z.pos.length) { kurseHolen(); sichern(); } zeigen();
 }
 window.meinDepotZeigen = zeigen;
+window.meinDepotStatus = function () {   // für die Startseite, bewusst ohne Beträge
+  if (!Z.pos.length) return null;
+  var dd = Math.max(0, (1 - Z.idx / Z.hoch) * 100), s = STUFEN[stufe(dd)];
+  return { dd: dd, f: s.f, t: s.t, r: s.r[0].replace('{A}', ''), pause: !Z.pause ? '' : Date.now() < Z.pause + PAUSE ? '72-Stunden-Pause läuft bis ' + zeit(Z.pause + PAUSE) + ' Uhr.' : 'Die 72 Stunden sind um. Nächster Schritt: Crash-Kompass.' };
+};
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', los); else los();
 })();
 </script>

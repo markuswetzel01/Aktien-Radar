@@ -8,6 +8,7 @@ import yfinance as yf
 
 import chartanalyse
 import ranking
+import startseite
 import screener
 import topflop
 
@@ -15,6 +16,7 @@ ORDNER = Path(__file__).resolve().parent
 LISTE = ORDNER / "etf_liste.csv"
 EIGENE = ORDNER / "etf_eigene.csv"   # eigene ETFs: nur ISIN nötig, Rest optional
 EIGENE_THEMA = "Eigene ETFs"
+WELT = []      # Kursverlauf des Welt-ETF für die Startseite: [[ISO-Datum, Kurs], ...]
 TOPFLOP = []   # [Ticker, Name, Woche, 3M, seit Start] für "Top & Flop"
 ISIN = {}   # Ticker -> ISIN (für Analyse-Links)
 RANKING = []  # Ergebnisse für den Reiter "Ranking"
@@ -131,6 +133,8 @@ def etf_html(rsl_tage=130, momentum_tage=20):
         KURSE[t] = {"n": z["name"], "k": round(letzter, 4), "t": "ETF"}
         if isinstance(z.get("isin"), str):
             ISIN[t] = z["isin"]
+        if t == startseite.WELT and not WELT:
+            WELT.extend([d.strftime("%Y-%m-%d"), round(float(w), 3)] for d, w in k.iloc[-520:].items())
         if not any(x[0] == t for x in TOPFLOP):
             TOPFLOP.append([t, z["name"]] + [None if v is None else round(v, 2) for v in topflop.renditen(k)])
         spur = []

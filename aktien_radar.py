@@ -31,6 +31,7 @@ import chartanalyse
 import mein_depot
 import ranking
 import screener
+import startseite
 
 # ---------------- Einstellungen ----------------
 RSL_TAGE = 130            # Fenster für den Levy-Durchschnitt
@@ -899,6 +900,12 @@ def main():
     except Exception as e:   # Ranking darf die Seite nicht verhindern
         print(f"Ranking übersprungen: {e}")
         ranking_teil = "<h2 id='ranking'>Ranking</h2><p>Ranking nicht verfügbar.</p>"
+    try:
+        start_teil = startseite.html(stand, datetime.now().strftime("%Y-%m-%d"), etf_screener.WELT,
+                                     startseite.maerkte(etf_screener.RANKING, etf_screener.TOPFLOP), startseite.breite(df[ist_aktie]), tf_aktien)
+    except Exception as e:   # Startseite darf den Rest nicht verhindern
+        print(f"Startseite übersprungen: {e}")
+        start_teil = "<h2 id='start'>Übersicht</h2><p>Übersicht nicht verfügbar.</p>"
     html = ["<!DOCTYPE html><html lang='de'><head><meta charset='utf-8'>",
             "<title>Deine Super-Finanz-App</title>",
             "<link rel='manifest' href='manifest.json'>",
@@ -909,18 +916,15 @@ def main():
             "<meta name='application-name' content='Deine Super-Finanz-App'>",
             "<meta name='theme-color' content='#14324f'></head>",
             "<body style='font-family:Arial,sans-serif;max-width:1180px;margin:20px auto'>",
-            "<h1>Aktien-Radar: RSL nach Levy und 4-Wochen-Momentum</h1>",
-            "<p><a href='aktien_radar.csv'>Rangliste als CSV</a></p>",
-            f"<p>Erstellt {stand} · {len(df)} Werte · Quelle: Yahoo Finance, eigene Berechnung · "
-            "Keine Anlageberatung.<br>"
-            f"Favoriten zeigen als Linie ihren Weg der letzten {SPUR_WOCHEN} Wochen; die Liste gilt pro Gerät.<br>"
-            f"Charts zeigen nur liquide Aktien (ab {MIN_UMSATZ_MIO_EUR} Mio. EUR Tagesumsatz); "
-            f"{n_illiquide} weniger liquide stehen nur im Screener.</p>",
+            "<h1 style='font-size:24px;margin:0 0 4px'>Deine Super-Finanz-App</h1>",
+            f"<p style='margin:0 0 8px;color:#666;font-size:12.5px'>Erstellt {stand} · {len(df)} Werte · Quelle: Yahoo Finance, eigene Berechnung · "
+            "Keine Anlageberatung.</p>",
             "<script>var RADAR_URL = %s; var RADAR_ISIN = %s; var RADAR_NAMEN = %s; var RADAR_HIST = %s;</script>" % (
                 json.dumps(AKTIEN_URL), json.dumps(isin_karte, separators=(",", ":")),
                 json.dumps({**etf_namen, **dict(zip(df["Ticker"], df["Name"]))}, ensure_ascii=False),
                 json.dumps({t: spuren.get(t, []) for t in list(df["Ticker"]) + list(etf_namen)}, separators=(",", ":"))),
             LINK_JS, SEITEN_JS, rechner.TABS_TEIL,
+            "<section data-tab='start'>", start_teil, "</section>",
             "<section data-tab='aktien'>", screener_teil, "</section>",
             "<section data-tab='etf'>", etf_teil or "<p>ETF-Screener nicht verfügbar.</p>", "</section>",
             "<section data-tab='ranking'>", ranking_teil, "</section>",
@@ -928,7 +932,10 @@ def main():
             "<section data-tab='rechner'>", rechner.rechner_html(kurse_rechner), "</section>",
             "<section data-tab='meindepot'>", mein_depot.html(stand, datetime.now().strftime("%Y-%m-%d")), "</section>",
             "<section data-tab='depots'>", depots.depots_html(stand, datetime.now().strftime("%Y-%m-%d"), md_verlauf, md), "</section>",
-            "<section data-tab='charts'><h2 id='charts'>Charts</h2>"]
+            "<section data-tab='charts'><h2 id='charts'>Charts: RSL nach Levy und 4-Wochen-Momentum</h2>",
+            f"<p>Favoriten zeigen als Linie ihren Weg der letzten {SPUR_WOCHEN} Wochen; die Liste gilt pro Gerät.<br>"
+            f"Charts zeigen nur liquide Aktien (ab {MIN_UMSATZ_MIO_EUR} Mio. EUR Tagesumsatz); "
+            f"{n_illiquide} weniger liquide stehen nur im Screener. <a href='aktien_radar.csv'>Rangliste als CSV</a></p>"]
     for i, f in enumerate(teile):
         html.append(f.to_html(full_html=False, include_plotlyjs=(i == 0), post_script=KLICK_JS,
                              config={"displayModeBar": False, "scrollZoom": False, "doubleClick": False}))
