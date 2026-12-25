@@ -57,11 +57,11 @@ Kursdaten je Wert liegen nach dem Lauf in `ca/` (nur auf der Seite, nicht im Rep
 
 ## Rechner
 
-Reiter „Rechner“: Positionen mit „+“ aus Aktien- oder ETF-Screener übernehmen (Kurs in EUR aus dem letzten Lauf),
-Anzahl und eigene Renditeannahme eintragen, dazu Cash, Sparrate, Jahre bis zur Entnahme und Netto-Entnahme.
-Ergebnis in drei Szenarien (Annahme ±2 Prozentpunkte) mit Abgeltungsteuer, Teilfreistellung,
-Sparerpauschbetrag und Inflation. Startwerte sind neutrale Beispiele; eigene Eingaben bleiben nur im Browser,
-„Eingaben übertragen“ für andere Geräte.
+Reiter „Rechner“ (Kapitalanlagenrechner) mit zwei Teilen: „Ansparen“ (Positionen per „+“ mit Kurs aus dem letzten Lauf,
+Kapital, Sparrate mit jährlicher Steigerung, Einmalzahlungen, Vorabpauschale) und „Auszahlen“ (Rate fest, Dauer fest,
+Kapital erhalten). Szenarien verschieben alle Renditen um eine Abweichung in Prozentpunkten. Beim Übergang wird das Depot
+nicht verkauft, die Steuer fällt anteilig bei den Auszahlungen an. Den Basiszins jedes Jahr im Januar prüfen (`STANDARD` in `rechner.py`).
+Startwerte sind neutrale Beispiele; eigene Eingaben bleiben nur im Browser, „Eingaben übertragen“ für andere Geräte.
 
 ## Musterdepots
 
