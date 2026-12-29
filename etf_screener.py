@@ -6,6 +6,7 @@ from pathlib import Path
 import pandas as pd
 import yfinance as yf
 
+import achsen
 import chartanalyse
 import ranking
 import startseite
@@ -116,6 +117,7 @@ def etf_html(rsl_tage=130, momentum_tage=20):
     kurs, vol = daten["Close"], daten["Volume"]
     chartanalyse.merken(daten)
     zeilen, fehlt = [], []
+    welt = kurs[startseite.WELT].dropna() if startseite.WELT in kurs.columns else None
     for _, z in liste.iterrows():
         t = z["ticker"]
         k = kurs[t].dropna() if t in kurs.columns else pd.Series(dtype=float)
@@ -137,12 +139,14 @@ def etf_html(rsl_tage=130, momentum_tage=20):
             WELT.extend([d.strftime("%Y-%m-%d"), round(float(w), 3)] for d, w in k.iloc[-520:].items())
         if not any(x[0] == t for x in TOPFLOP):
             TOPFLOP.append([t, z["name"]] + [None if v is None else round(v, 2) for v in topflop.renditen(k)])
+        extra = achsen.tabelle(k, k, welt, rsl_tage)       # Xetra-Kurse sind in EUR
         spur = []
         for zurueck in range(SPUR_WOCHEN * 5, -1, -5):
             kk = k.iloc[:len(k) - zurueck]
             if len(kk) > max(rsl_tage, momentum_tage + 1):
                 spur.append([round(float(kk.iloc[-1] / kk.iloc[-rsl_tage:].mean()), 4),
-                             round(float(kk.iloc[-1] / kk.iloc[-1 - momentum_tage]), 4), round(float(kk.iloc[-1]), 2)])
+                             round(float(kk.iloc[-1] / kk.iloc[-1 - momentum_tage]), 4), round(float(kk.iloc[-1]), 2)]
+                            + achsen.werte(extra, zurueck))
         SPUREN[t] = spur
         if not any(c["Ticker"] == t for c in CHART):
             thema = ", ".join(x for x in z["themen"] if x)

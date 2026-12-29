@@ -27,6 +27,7 @@ import yfinance as yf
 
 import etf_screener
 import depots
+import achsen
 import rechner
 import topflop
 import chartanalyse
@@ -111,6 +112,12 @@ KLICK_JS = "radarInit(document.getElementById('{plot_id}'));"
 SEITEN_JS = r"""
 <style>
 .radar-zoom{margin:6px 0 2px;font-size:14px;position:sticky;top:var(--kopf2,0px);z-index:18;background:#fff;padding:4px 0}.radar-zoom.schwebt{position:fixed;top:0;left:0;margin:0;padding:6px 8px;transform-origin:0 0;box-shadow:0 2px 8px rgba(0,0,0,.25);border-radius:0 0 10px 0;z-index:40}.radar-platz{display:none}.radar-platz.an{display:block}.radar-zoom button{font-size:18px;min-width:44px;height:38px;margin-right:6px;border:1px solid #bbb;border-radius:8px;background:#f7f7f7;cursor:pointer}.radar-zoom button[data-z=null]{font-size:14px}.radar-zoom span{display:none;color:#666;margin-left:6px}.radar-zoom.an span{display:inline}
+.radar-zoom select{font-size:15px;height:38px;max-width:100%;padding:0 8px;border:1px solid #bbb;border-radius:8px;background:#fff;margin-right:8px}
+.radar-info{font-size:14px;color:#52657a;margin:4px 0 8px;max-width:1150px}
+#radar-vergleich{overflow-x:auto}#radar-vergleich table{border-collapse:collapse;font-size:14px;background:#fff;margin:4px 0 14px}
+#radar-vergleich :is(th,td){text-align:left;padding:7px 12px;border-bottom:1px solid #e3e9ee;white-space:nowrap}
+#radar-vergleich th[data-p]{cursor:pointer;color:#1d6f78}#radar-vergleich .an{background:#e3f0f0}
+#radar-vergleich i{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:6px}
 #radar-tabs{position:sticky;top:var(--kopf1,0px);z-index:19;background:#fff}
 #radar-favs{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid #ddd;padding:8px 4px;font-size:14px}
 #radar-favs .chip{display:inline-block;background:#fff6d6;border:1px solid #e0c060;border-radius:14px;padding:3px 6px 3px 10px;margin:2px}
@@ -129,7 +136,7 @@ function radarFavs() {
 function radarSetzen(f) {
   RADAR_MEM = f;
   try { localStorage.setItem(RADAR_KEY, JSON.stringify(f)); } catch (e) {}
-  RADAR_PLOTS.forEach(radarZeichnen); radarLeiste();
+  RADAR_PLOTS.forEach(radarZeichnen); radarLeiste(); radarVergleich();
   if (window.screenerNeu) window.screenerNeu();
 }
 function radarUmschalten(t) {
@@ -172,6 +179,116 @@ function radarKlick(t) {
   if (radarModus() === 'favorit') radarUmschalten(t);
   else window.open(radarLink(t), '_blank');
 }
+// Umschaltbare Achsen. i = Stelle in RADAR_HIST, q = Namen der Quadranten: rechts oben, links oben, rechts unten, links unten
+var RADAR_FARBEN = { gut: '#1a9850', blau: '#4575b4', gelb: '#f39c12', rot: '#d73027' };
+var RADAR_PAARE = [
+  { id: 'klassik', name: 'Klassik: RSL / Momentum', im: 'im Aufwärtstrend',
+    x: { i: 0, t: 'RSL (130 Tage)', k: 'RSL', g: 1 }, y: { i: 1, t: 'Momentum (20 Tage)', k: 'Momentum', g: 1 },
+    q: [['Aufwärtstrend', 'gut'], ['Erholung', 'blau'], ['Rücksetzer', 'gelb'], ['Abwärtstrend', 'rot']],
+    info: 'Vergleicht jeden Wert mit seinem eigenen Durchschnitt.' },
+  { id: 'welt', name: 'Gegen den Weltmarkt', im: 'führend',
+    x: { i: 6, t: 'Stärke gegen Welt-ETF (130 Tage, in EUR)', k: 'Stärke', g: 1 }, y: { i: 7, t: 'Momentum gegen Welt-ETF (20 Tage, in EUR)', k: 'Momentum', g: 1 },
+    q: [['Führend', 'gut'], ['Aufholend', 'blau'], ['Nachlassend', 'gelb'], ['Zurückbleibend', 'rot']],
+    info: 'Über 1 heißt: besser gelaufen als der Welt-ETF. Steigt der ganze Markt, reicht Mitlaufen hier nicht.' },
+  { id: 'lang', name: 'Langer / kurzer Trend', im: 'lang und kurz im Plus',
+    x: { i: 3, t: 'Rendite 12 Monate ohne letzten Monat (%)', k: '12M ohne letzten Monat', g: 0, p: 1 }, y: { i: 1, t: 'Momentum (20 Tage)', k: 'Momentum', g: 1 },
+    q: [['Beide Trends aufwärts', 'gut'], ['Wende nach oben', 'blau'], ['Pause im Aufwärtstrend', 'gelb'], ['Beide Trends abwärts', 'rot']],
+    info: 'Trennt den langen Trend vom letzten Monat: Pause im Aufwärtstrend oder nur kurzes Aufflackern?' },
+  { id: 'risiko', name: 'Rendite / Schwankung', im: 'ruhig im Plus',
+    x: { i: 4, t: 'Schwankung 6 Monate (% pro Jahr)', k: 'Schwankung', g: null, p: 1 }, y: { i: 5, t: 'Rendite 6 Monate (%)', k: 'Rendite 6M', g: 0, p: 1 },
+    q: [['Unruhig im Plus', 'gelb'], ['Ruhig im Plus', 'gut'], ['Unruhig im Minus', 'rot'], ['Ruhig im Minus', 'blau']],
+    info: 'Hier ist links oben am besten. Die senkrechte Linie ist die mittlere Schwankung aller Aktien im Welt-Chart.' }
+];
+var RADAR_PAAR = 0;
+try { RADAR_PAARE.forEach(function (p, i) { if (p.id === localStorage.getItem('radar_paar')) RADAR_PAAR = i; }); } catch (e) {}
+function radarGrenze(a) {
+  if (a.g === null) {                              // Mitte aller Aktien im ersten Chart, gilt für alle Charts
+    var gd = RADAR_PLOTS[0], v = gd ? Object.keys(gd._punkte0).map(function (t) { return radarWert(t, a); }).filter(function (w) { return w != null; }).sort(function (p, q) { return p - q; }) : [];
+    if (v.length) a.g = v[Math.floor(v.length / 2)]; else return 30;
+  }
+  return a.g;
+}
+function radarWert(t, a) { var h = RADAR_HIST[t] || [], z = h[h.length - 1]; return z && z[a.i] != null ? z[a.i] : null; }
+function radarQuadrant(p, x, y) { return (y >= radarGrenze(p.y) ? 0 : 2) + (x >= radarGrenze(p.x) ? 0 : 1); }
+function radarHover(p) {
+  function f(a, n) { return '<br>' + a.k + ' %{' + n + (a.p ? ':.1f} %' : ':.3f}'); }
+  return f(p.x, 'x') + f(p.y, 'y');
+}
+function radarPaarSetzen(n) {
+  RADAR_PAAR = n;
+  try { localStorage.setItem('radar_paar', RADAR_PAARE[n].id); } catch (e) {}
+  document.querySelectorAll('.radar-achsen').forEach(function (s) { s.value = n; });
+  radarVergleich();
+  var mitte = window.innerHeight / 2;              // sichtbaren Chart zuerst umstellen, die übrigen danach
+  var reihe = RADAR_PLOTS.map(function (gd) { var r = gd.getBoundingClientRect(); return [Math.max(r.top - mitte, mitte - r.bottom, 0), gd]; })
+    .sort(function (a, b) { return a[0] - b[0]; });
+  (function weiter() {
+    var r = reihe.shift(); if (!r || RADAR_PAAR !== n) return;
+    radarPaarAnwenden(r[1]); setTimeout(weiter, 0);
+  })();
+}
+function radarPaarAnwenden(gd) {
+  var n = RADAR_PAAR, p = RADAR_PAARE[n], o = gd._orig, idx = [0, 1, 2, 3], fehlt = [], aussen = [];
+  var d = { x: [], y: [], customdata: [], name: [], text: [], textposition: [], hovertemplate: [], mode: n ? 'markers' : 'markers+text', 'marker.color': [] };
+  gd._beschriftet = !!n; gd._ruhe = !!n;
+  if (!n) {
+    o.tr.forEach(function (t) { ['x', 'y', 'customdata', 'name', 'text', 'textposition', 'hovertemplate'].forEach(function (k) { d[k].push(t[k]); }); d['marker.color'].push(t.farbe); });
+    gd._punkte = gd._punkte0; gd._x0 = o.x0.slice(); gd._y0 = o.y0.slice();
+  } else {
+    var g = [[], [], [], []], xs = [], ys = [];
+    gd._punkte = {};
+    Object.keys(gd._punkte0).forEach(function (t) {
+      var x = radarWert(t, p.x), y = radarWert(t, p.y), q = gd._punkte0[t];
+      if (x == null || y == null) { fehlt.push(q.name); return; }
+      gd._punkte[t] = { x: x, y: y, name: q.name, kurs: q.kurs }; xs.push(x); ys.push(y);
+      g[radarQuadrant(p, x, y)].push([x, y, q.cd]);
+    });
+    g.forEach(function (l, i) {
+      d.x.push(l.map(function (e) { return e[0]; })); d.y.push(l.map(function (e) { return e[1]; })); d.customdata.push(l.map(function (e) { return e[2]; }));
+      d.name.push(p.q[i][0] + ' (' + l.length + ')'); d.text.push([]); d.textposition.push('middle right'); d['marker.color'].push(RADAR_FARBEN[p.q[i][1]]);
+      d.hovertemplate.push('<b>%{customdata[0]}</b> (%{customdata[1]})<br>%{customdata[2]}<br>Kurs %{customdata[4]}' + radarHover(p) + '<br>Umsatz %{customdata[3]}<extra></extra>');
+    });
+    var bereich = function (v, a, oben) {          // große Charts: einzelne Ausreißer sollen nicht alle anderen zusammendrücken
+      v = v.slice().sort(function (a, b) { return a - b; });
+      var s = v.length > 100 ? Math.ceil(v.length * 0.005) : 0, lo = v[s], hi = v[v.length - 1 - s], gr = radarGrenze(a);
+      if (!v.length) { lo = hi = gr; }
+      lo = Math.min(lo, gr); hi = Math.max(hi, gr); var w = (hi - lo) || 0.1;
+      return [lo - 0.06 * w, hi + oben * w];
+    };
+    gd._x0 = bereich(xs, p.x, 0.12); gd._y0 = bereich(ys, p.y, 0.06);
+    Object.keys(gd._punkte).forEach(function (t) { var q = gd._punkte[t];
+      if (radarFavs().indexOf(t) < 0 && (q.x < gd._x0[0] || q.x > gd._x0[1] || q.y < gd._y0[0] || q.y > gd._y0[1])) aussen.push(q.name); });
+  }
+  var gut = p.q.map(function (q) { return q[1]; }).indexOf('gut'), alle = 0;
+  if (n) d.x.forEach(function (l) { alle += l.length; });
+  var weg = []; for (var i = gd._basis; i < gd.data.length; i++) weg.push(i);
+  if (weg.length) Plotly.deleteTraces(gd, weg);
+  Plotly.restyle(gd, d, idx);
+  Plotly.relayout(gd, { 'xaxis.title.text': p.x.t, 'yaxis.title.text': p.y.t,
+    'shapes[0].x0': radarGrenze(p.x), 'shapes[0].x1': radarGrenze(p.x), 'shapes[1].y0': radarGrenze(p.y), 'shapes[1].y1': radarGrenze(p.y),
+    'title.text': n ? o.titel.slice(0, o.titel.lastIndexOf(': ') + 2) + d.x[gut].length + ' von ' + alle + ' ' + p.im + '</b>' : o.titel });
+  radarZeichnen(gd);
+  function liste(l) { return l.slice(0, 8).map(radarText).join(', ') + (l.length > 8 ? ' und ' + (l.length - 8) + ' weitere' : ''); }
+  gd._info.innerHTML = radarText(p.info) + (aussen.length ? '<br>Ausreißer außerhalb des Bildes: ' + liste(aussen) + '.' : '') +
+    (fehlt.length ? '<br>Ohne passende Daten für diese Achsen: ' + liste(fehlt) + '.' : '');
+}
+// Übersicht: in welchem Quadranten steht jeder Favorit bei jedem Achsenpaar?
+function radarVergleich() {
+  var el = document.getElementById('radar-vergleich'), f = radarFavs().filter(function (t) { return RADAR_NAMEN[t]; });
+  if (!el) return;
+  if (!f.length || !RADAR_PLOTS.length) { el.innerHTML = ''; return; }
+  var h = '<table><tr><th>Favorit</th>' + RADAR_PAARE.map(function (p, i) { return '<th data-p="' + i + '"' + (i === RADAR_PAAR ? ' class="an"' : '') + '>' + p.name + '</th>'; }).join('') + '</tr>';
+  f.forEach(function (t) {
+    h += '<tr><td><b>' + radarText(RADAR_NAMEN[t]) + '</b></td>' + RADAR_PAARE.map(function (p, i) {
+      var x = radarWert(t, p.x), y = radarWert(t, p.y);
+      if (!i && x == null) RADAR_PLOTS.forEach(function (gd) { var q = gd._punkte0[t]; if (q) { x = q.x; y = q.y; } });   // junge Werte
+      var q = x == null || y == null ? null : p.q[radarQuadrant(p, x, y)];
+      return '<td' + (i === RADAR_PAAR ? ' class="an"' : '') + '>' + (q ? '<i style="background:' + RADAR_FARBEN[q[1]] + '"></i>' + q[0] : '–') + '</td>';
+    }).join('') + '</tr>';
+  });
+  el.innerHTML = h + '</table>';
+  el.querySelectorAll('th[data-p]').forEach(function (th) { th.onclick = function () { radarPaarSetzen(+th.dataset.p); }; });
+}
 function radarInit(gd) {
   gd._basis = gd.data.length; gd._punkte = {};
   gd._x0 = gd.layout.xaxis.range.slice(); gd._y0 = gd.layout.yaxis.range.slice();
@@ -180,24 +297,35 @@ function radarInit(gd) {
     (tr.customdata || []).forEach(function (c, i) {
       var h = RADAR_HIST[c[1]] || [], letzter = h[h.length - 1] || [null, null];
       var x = Number(voll.x[i]), y = Number(voll.y[i]);
-      gd._punkte[c[1]] = { x: isFinite(x) ? x : letzter[0], y: isFinite(y) ? y : letzter[1], name: c[0], kurs: c[4] || '–' };
+      gd._punkte[c[1]] = { x: isFinite(x) ? x : letzter[0], y: isFinite(y) ? y : letzter[1], name: c[0], kurs: c[4] || '–', cd: c };
     });
   });
+  gd._punkte0 = gd._punkte;
+  gd._orig = { x0: gd._x0, y0: gd._y0, titel: gd.layout.title.text, tr: gd.data.map(function (tr, k) {
+    var voll = (gd._fullData && gd._fullData[k]) || tr;
+    return { x: Array.from(voll.x || []), y: Array.from(voll.y || []), customdata: tr.customdata, name: tr.name, text: tr.text, textposition: tr.textposition, hovertemplate: tr.hovertemplate, farbe: tr.marker.color };
+  }) };
   gd.on('plotly_click', function (d) { if (Date.now() - (gd._pinchZeit || 0) < 700) return; var c = d.points[0].customdata; if (c) radarKlick(c[1]); });
   var leiste = document.createElement('div'); leiste.className = 'radar-zoom';
-  leiste.innerHTML = '<button type="button" data-z="rein" title="10 % hineinzoomen">+</button>' +
+  leiste.innerHTML = '<select class="radar-achsen" aria-label="Achsen wählen" title="Achsen für alle Charts">' +
+    RADAR_PAARE.map(function (p, i) { return '<option value="' + i + '"' + (i === RADAR_PAAR ? ' selected' : '') + '>' + p.name + '</option>'; }).join('') + '</select><button type="button" data-z="rein" title="10 % hineinzoomen">+</button>' +
     '<button type="button" data-z="raus" title="10 % herauszoomen">&minus;</button>' +
     '<button type="button" data-z="null">Ganzes Bild</button>' +
     '<span>Gezoomt: mit einem Finger oder der Maus verschieben · zwei Finger zoomen</span>';
   leiste.onclick = function (e) { var z = e.target.getAttribute('data-z'); if (z) radarZoom(gd, z); };
   gd.parentNode.insertBefore(leiste, gd);
   var platz = document.createElement('div'); platz.className = 'radar-platz'; gd.parentNode.insertBefore(platz, gd);
-  gd._zoomLeiste = leiste; gd._zoomPlatz = platz;
+  leiste.querySelector('select').onchange = function () { radarPaarSetzen(+this.value); };
+  var info = document.createElement('div'); info.className = 'radar-info'; gd.parentNode.insertBefore(info, gd);
+  gd._zoomLeiste = leiste; gd._zoomPlatz = platz; gd._info = info;
+  gd.style.height = gd.layout.height + 'px'; gd.parentNode.style.height = 'auto';          // Plotly gibt dem Rahmen eine feste Höhe, Leiste und Hinweis brauchen Platz
   radarPinch(gd);
   gd.on('plotly_relayout', function () {       // erst nach dem Neuzeichnen beschriften, sonst verwirft Plotly die Texte
     clearTimeout(gd._beschriftTimer); gd._beschriftTimer = setTimeout(function () { radarBeschriften(gd); }, 60);
   });
-  RADAR_PLOTS.push(gd); radarZeichnen(gd);
+  RADAR_PLOTS.push(gd);
+  if (RADAR_PAAR) radarPaarAnwenden(gd); else { radarZeichnen(gd); info.textContent = RADAR_PAARE[0].info; }
+  if (RADAR_PLOTS.length === 1) radarVergleich();
 }
 // Zwei Finger im Chart: Chart zoomen statt der ganzen Seite (iPhone/iPad)
 function radarPinch(gd) {
@@ -268,7 +396,7 @@ function radarBeschriften(gd) {
   var idx = []; for (k = 0; k < gd._basis; k++) idx.push(k);
   var gezoomt = (xa.range[1] - xa.range[0]) < (gd._xb[1] - gd._xb[0]) * 0.999 ||
                 (ya.range[1] - ya.range[0]) < (gd._yb[1] - gd._yb[0]) * 0.999;
-  if (!gezoomt) {
+  if (!gezoomt && !gd._ruhe) {
     if (gd._beschriftet) { gd._beschriftet = false; Plotly.restyle(gd, { mode: 'markers+text' }, idx); }
     return;
   }
@@ -315,24 +443,27 @@ function radarZoom(gd, wie) {
 function radarZeichnen(gd) {
   var weg = []; for (var i = gd._basis; i < gd.data.length; i++) weg.push(i);
   if (weg.length) Plotly.deleteTraces(gd, weg);
-  var neu = [], xr = gd._x0.slice(), yr = gd._y0.slice();
+  var neu = [], xr = gd._x0.slice(), yr = gd._y0.slice(), paar = RADAR_PAARE[RADAR_PAAR];
+  var ax = RADAR_PAAR ? (xr[1] - xr[0]) / 60 : 0.01, ay = RADAR_PAAR ? (yr[1] - yr[0]) / 60 : 0.01;   // Rand um die Spur
   radarFavs().forEach(function (t) {
     var p = gd._punkte[t]; if (!p) return;
-    var h = RADAR_HIST[t] || [[p.x, p.y]];
-    var xs = h.map(function (q) { return q[0]; }), ys = h.map(function (q) { return q[1]; });
-    xs.forEach(function (v) { xr[0] = Math.min(xr[0], v - 0.01); xr[1] = Math.max(xr[1], v + 0.03); });
-    ys.forEach(function (v) { yr[0] = Math.min(yr[0], v - 0.01); yr[1] = Math.max(yr[1], v + 0.01); });
+    var h = (RADAR_HIST[t] || []).map(function (q, i, l) { return { x: q[paar.x.i], y: q[paar.y.i], e: q[2], w: l.length - 1 - i }; })
+      .filter(function (q) { return q.x != null && q.y != null; });
+    if (!h.length) h = [{ x: p.x, y: p.y, w: 0 }];
+    var xs = h.map(function (q) { return q.x; }), ys = h.map(function (q) { return q.y; });
+    xs.forEach(function (v) { xr[0] = Math.min(xr[0], v - ax); xr[1] = Math.max(xr[1], v + 3 * ax); });
+    ys.forEach(function (v) { yr[0] = Math.min(yr[0], v - ay); yr[1] = Math.max(yr[1], v + ay); });
     var euro = function (v) { return v == null ? '–' : v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; };
-    var wann = xs.map(function (v, i) { var w = xs.length - 1 - i;
-      return (w === 0 ? 'heute' : (w === 1 ? 'vor 1 Woche' : 'vor ' + w + ' Wochen')) + ')<br>Kurs ' + (w === 0 ? p.kurs : euro(h[i][2])); });
+    var wann = xs.map(function (v, i) { var w = h[i].w;
+      return (w === 0 ? 'heute' : (w === 1 ? 'vor 1 Woche' : 'vor ' + w + ' Wochen')) + ')<br>Kurs ' + (w === 0 ? p.kurs : euro(h[i].e)); });
     neu.push({ x: xs, y: ys, mode: 'lines+markers', line: { color: '#111', width: 2.5 },
                marker: { size: 6, color: '#111' }, text: wann, customdata: xs.map(function () { return [p.name, t]; }),
-               hovertemplate: '<b>' + p.name + '</b> (%{text}<br>RSL %{x:.3f}<br>Momentum %{y:.3f}<extra></extra>',
+               hovertemplate: '<b>' + p.name + '</b> (%{text}' + radarHover(paar) + '<extra></extra>',
                showlegend: false });
     neu.push({ x: [p.x], y: [p.y], mode: 'markers+text', text: ['<b>' + p.name + '</b>'], textposition: 'top center',
                textfont: { size: 12, color: '#000' }, cliponaxis: false,
                marker: { symbol: 'star', size: 20, color: '#f1c40f', line: { color: '#000', width: 1.5 } },
-               customdata: [[p.name, t]], hovertemplate: '<b>' + p.name + '</b> (Favorit)<br>Kurs ' + p.kurs + '<br>RSL %{x:.3f}<br>Momentum %{y:.3f}<extra></extra>',
+               customdata: [[p.name, t]], hovertemplate: '<b>' + p.name + '</b> (Favorit)<br>Kurs ' + p.kurs + radarHover(paar) + '<extra></extra>',
                showlegend: false });
   });
   if (neu.length) Plotly.addTraces(gd, neu);
@@ -610,6 +741,9 @@ def lade(tickers, block=150):
     return pd.concat(kurse, axis=1, sort=True), pd.concat(vols, axis=1, sort=True)
 
 
+FX_REIHE = {}   # Währung -> Kursverlauf (Einheiten je 1 EUR), für den Vergleich mit dem Welt-ETF
+
+
 def eur_kurse(waehrungen):
     """Wie viele Einheiten der Währung kostet 1 EUR? Fehlende Kurse -> nicht enthalten."""
     basis = {"GBp": "GBP", "ZAc": "ZAR"}
@@ -622,6 +756,7 @@ def eur_kurse(waehrungen):
         spalte = f"EUR{w}=X"
         if spalte in fx.columns and fx[spalte].dropna().size:
             kurse[w] = float(fx[spalte].dropna().iloc[-1])
+            FX_REIHE[w] = fx[spalte].dropna()
     for klein, gross in basis.items():   # Pence/Cent = 1/100
         if gross in kurse:
             kurse[klein] = kurse[gross] * 100
@@ -631,8 +766,29 @@ def eur_kurse(waehrungen):
 jung = []   # (Name, Anzahl Kurse) für Aktien mit kürzerer Historie als RSL_TAGE
 
 
+def in_eur(k, ticker):
+    """Kursverlauf in EUR; None, wenn die Währung unklar ist (z. B. Währungspaare)."""
+    w = {"GBp": "GBP", "ZAc": "ZAR"}.get(waehrung_von(ticker), waehrung_von(ticker))   # Pence: Faktor kürzt sich heraus
+    if ticker.endswith("=X") or (w != "EUR" and w not in FX_REIHE):
+        return None
+    return k if w == "EUR" else (k / FX_REIHE[w].reindex(k.index, method="ffill")).dropna()
+
+
+def welt_verlauf(kurs):
+    """Kursverlauf des Welt-ETF in EUR (Vergleichsmaßstab); None, wenn nicht ladbar."""
+    t = startseite.WELT
+    try:
+        k = kurs[t] if t in kurs.columns else lade([t])[0][t]
+        k = k.dropna()
+        return k if len(k) > RSL_TAGE else None
+    except Exception as e:
+        print(f"Welt-ETF {t} nicht geladen ({e}); Achsen 'Gegen den Weltmarkt' bleiben leer.")
+        return None
+
+
 def berechne(liste, kurs, vol, fx):
     zeilen, fehler, spuren = [], [], {}
+    welt = welt_verlauf(kurs)
     jung.clear()
     heute = pd.Timestamp(datetime.now().date())
     for _, z in liste.iterrows():
@@ -674,13 +830,19 @@ def berechne(liste, kurs, vol, fx):
             q = "Rücksetzer"
         else:
             q = "Abwärtstrend"
+        try:
+            extra = achsen.tabelle(k, in_eur(k, t), welt, RSL_TAGE).reindex(k.index)
+        except Exception as e:   # Zusatzachsen dürfen den Lauf nicht verhindern
+            print(f"  Zusatzachsen für {t} übersprungen ({e})")
+            extra = None
         spur = []
         for zurueck in range(SPUR_WOCHEN * 5, -1, -5):          # wöchentliche Stützpunkte, alt -> neu
             kk = k.iloc[:len(k) - zurueck]
             if len(kk) > max(RSL_TAGE, MOMENTUM_TAGE + 1):
                 spur.append([round(float(kk.iloc[-1] / kk.iloc[-RSL_TAGE:].mean()), 4),
                              round(float(kk.iloc[-1] / kk.iloc[-1 - MOMENTUM_TAGE]), 4),
-                             round(float(kk.iloc[-1]) / teiler, 2) if teiler else None])
+                             round(float(kk.iloc[-1]) / teiler, 2) if teiler else None]
+                            + (achsen.LEER if extra is None else achsen.werte(extra, zurueck)))
         spuren[t] = spur
         zeilen.append({"Ticker": t, "Name": z["name"], "Region": z["region"], "Indizes": z["indizes"],
                        "RSL": round(rsl, 4), "Momentum": round(mom, 4),
@@ -955,7 +1117,7 @@ def main():
             "<section data-tab='rechner'>", rechner.rechner_html(kurse_rechner), "</section>",
             "<section data-tab='meindepot'>", mein_depot.html(stand, datetime.now().strftime("%Y-%m-%d")), "</section>",
             "<section data-tab='depots'>", depots.depots_html(stand, datetime.now().strftime("%Y-%m-%d"), md_verlauf, md), "</section>",
-            "<section data-tab='charts'><h2>Charts: RSL nach Levy und 4-Wochen-Momentum</h2>",
+            "<section data-tab='charts'><h2>Charts</h2><div id='radar-vergleich'></div>",
             f"<p>Favoriten zeigen als Linie ihren Weg der letzten {SPUR_WOCHEN} Wochen; die Liste gilt pro Gerät.<br>"
             f"Charts zeigen nur liquide Aktien (ab {MIN_UMSATZ_MIO_EUR} Mio. EUR Tagesumsatz); "
             f"{n_illiquide} weniger liquide stehen nur im Screener. <a href='aktien_radar.csv'>Rangliste als CSV</a></p>"]

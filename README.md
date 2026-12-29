@@ -105,3 +105,10 @@ Die Daten kommen weiterhin von Yahoo und justETF.
 ## Gestaltung
 
 `design.py`: Farben, Schrift und Kopfbereich der ganzen App an einer Stelle (Schrift Archivo, Lizenz in `schrift/`).
+
+## Chart-Achsen umschalten
+
+Über jedem Chart steht eine Auswahl, sie gilt für alle Charts und wird pro Gerät gemerkt:
+Klassik (RSL / Momentum), Gegen den Weltmarkt (Vergleich mit SPYY in EUR), Langer / kurzer Trend, Rendite / Schwankung.
+Favoriten behalten Stern und 8-Wochen-Spur; die Tabelle oben zeigt ihre Einstufung bei allen vier Paaren.
+Berechnung in `achsen.py`, Namen und Grenzen in `RADAR_PAARE` in `aktien_radar.py`.
