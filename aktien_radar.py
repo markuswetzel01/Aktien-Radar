@@ -320,6 +320,7 @@ function radarInit(gd) {
   gd._zoomLeiste = leiste; gd._zoomPlatz = platz; gd._info = info;
   gd.style.height = gd.layout.height + 'px'; gd.parentNode.style.height = 'auto';          // Plotly gibt dem Rahmen eine feste Höhe, Leiste und Hinweis brauchen Platz
   radarPinch(gd);
+  radarTrackpad(gd);
   gd.on('plotly_relayout', function () {       // erst nach dem Neuzeichnen beschriften, sonst verwirft Plotly die Texte
     clearTimeout(gd._beschriftTimer); gd._beschriftTimer = setTimeout(function () { radarBeschriften(gd); }, 60);
   });
@@ -365,6 +366,36 @@ function radarPinch(gd) {
   function ende(e) { if (st && e.touches.length < 2) { st = null; gd._pinchZeit = Date.now(); } }
   gd.addEventListener('touchend', ende, { capture: true });
   gd.addEventListener('touchcancel', ende, { capture: true });
+}
+// Trackpad (Mac/PC): zwei Finger auseinanderziehen zoomt den Chart, der Wert unter dem Mauszeiger bleibt stehen
+function radarTrackpad(gd) {
+  var f = 1, ort = null, raf = null, alt = 1;
+  function zoom(faktor, e) {
+    if (!gd._xb) return;
+    f *= faktor; ort = [e.clientX, e.clientY];
+    if (raf) return;
+    raf = requestAnimationFrame(function () {
+      raf = null;
+      var fl = gd._fullLayout, x = fl.xaxis.range, y = fl.yaxis.range, bx = gd._xb, by = gd._yb, s = fl._size, r = gd.getBoundingClientRect(), g = f;
+      f = 1;
+      var wx = (x[1] - x[0]) * g, wy = (y[1] - y[0]) * g;
+      if (wx >= (bx[1] - bx[0]) * 0.999) { if (gd._zoomLeiste.classList.contains('an')) radarZoom(gd, 'null'); return; }
+      wx = Math.max(wx, (bx[1] - bx[0]) * 0.03); wy = Math.max(wy, (by[1] - by[0]) * 0.03);
+      var ax = Math.min(1, Math.max(0, (ort[0] - r.left - s.l) / s.w)), ay = Math.min(1, Math.max(0, (ort[1] - r.top - s.t) / s.h));
+      var x0 = x[0] + ax * (x[1] - x[0] - wx), y1 = y[1] - ay * (y[1] - y[0] - wy);
+      Plotly.relayout(gd, { 'xaxis.range': [x0, x0 + wx], 'yaxis.range': [y1 - wy, y1], dragmode: 'pan' });
+      gd._zoomLeiste.classList.add('an');
+    });
+  }
+  gd.addEventListener('wheel', function (e) {       // Chrome, Opera, Firefox melden die Geste als Mausrad mit Strg
+    if (!e.ctrlKey) return;                         // normales Scrollen bleibt normales Scrollen
+    e.preventDefault(); e.stopPropagation();
+    zoom(Math.exp(Math.max(-50, Math.min(50, e.deltaMode ? e.deltaY * 16 : e.deltaY)) * 0.01), e);
+  }, { passive: false, capture: true });
+  if (navigator.maxTouchPoints > 0) return;         // iPhone/iPad: dafür ist radarPinch zuständig
+  gd.addEventListener('gesturestart', function (e) { e.preventDefault(); alt = 1; }, { passive: false });   // Safari am Mac
+  gd.addEventListener('gesturechange', function (e) { e.preventDefault(); zoom(alt / e.scale, e); alt = e.scale; }, { passive: false });
+  gd.addEventListener('gestureend', function (e) { e.preventDefault(); }, { passive: false });
 }
 // Seite mit zwei Fingern vergrößert (iPhone): Zoom-Leiste des sichtbaren Charts oben am Bildschirm mitführen
 function radarSchwebe() {
