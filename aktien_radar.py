@@ -31,6 +31,7 @@ import achsen
 import rechner
 import topflop
 import chartanalyse
+import claude_frage
 import design
 import mein_depot
 import ranking
@@ -161,7 +162,11 @@ function radarLeiste() {
   document.getElementById('radar-favs').innerHTML = h;
   document.getElementById('radar-suche').onchange = function () {
     var f = radarFinden(this.value, RADAR_NAMEN), t = f.length === 1 ? f[0] : null;
-    if (this.value.trim() && !t) { alert(radarNichtGefunden(this.value, f, RADAR_NAMEN)); return; }
+    if (this.value.trim() && !t) {
+      var s = this.value, m = radarNichtGefunden(s, f, RADAR_NAMEN);
+      if (f.length > 1 || !window.claudeFrageOeffnen) alert(m); else if (confirm(m + '\n\nStattdessen Claude dazu fragen?')) { this.value = ''; claudeFrageOeffnen(s); }
+      return;
+    }
     if (RADAR_NAMEN[t] && radarFavs().indexOf(t) < 0) radarUmschalten(t);
     this.value = '';
   };
@@ -1139,7 +1144,7 @@ def main():
                 json.dumps(AKTIEN_URL), json.dumps(isin_karte, separators=(",", ":")),
                 json.dumps({**etf_namen, **dict(zip(df["Ticker"], df["Name"]))}, ensure_ascii=False),
                 json.dumps({t: spuren.get(t, []) for t in list(df["Ticker"]) + list(etf_namen)}, separators=(",", ":"))),
-            LINK_JS, rechner.TABS_TEIL, SEITEN_JS,
+            LINK_JS, rechner.TABS_TEIL, claude_frage.TEIL, SEITEN_JS,
             "<section data-tab='start'>", start_teil, "</section>",
             "<section data-tab='aktien'>", screener_teil, "</section>",
             "<section data-tab='etf'>", etf_teil or "<p>ETF-Screener nicht verfügbar.</p>", "</section>",

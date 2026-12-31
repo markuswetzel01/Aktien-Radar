@@ -112,3 +112,7 @@ Die Daten kommen weiterhin von Yahoo und justETF.
 Klassik (RSL / Momentum), Gegen den Weltmarkt (Vergleich mit SPYY in EUR), Langer / kurzer Trend, Rendite / Schwankung.
 Favoriten behalten Stern und 8-Wochen-Spur; die Tabelle oben zeigt ihre Einstufung bei allen vier Paaren.
 Berechnung in `achsen.py`, Namen und Grenzen in `RADAR_PAARE` in `aktien_radar.py`.
+
+## Claude fragen
+
+Der Knopf in der Navigationsleiste öffnet ein Fragefeld (`claude_frage.py`). Claude startet mit der Frage und, falls im Radar vorhanden, den Kurszahlen dazu. Depotwerte werden nie übergeben.
