@@ -114,6 +114,9 @@ XETRA_CSV = ("https://www.cashmarket.deutsche-boerse.com/resource/blob/1528/"
              "1888af041dd4a52c39a50dce92e32bf6/data/t7-xetr-allTradableInstruments.csv")
 
 
+XETRA_WKN = {}   # ISIN -> WKN, wird von xetra_liste() gefüllt
+
+
 def xetra_liste():
     """ISIN -> Xetra-Kürzel (Mnemonic) aus der offiziellen Instrumentenliste der Deutschen Börse."""
     try:
@@ -123,11 +126,14 @@ def xetra_liste():
         kopf = [k.strip() for k in zeilen[kopf_i].split(";")]
         i_isin, i_mn = kopf.index("ISIN"), kopf.index("Mnemonic")
         i_cur = next((i for i, k in enumerate(kopf) if "Currency" in k), None)
+        i_wkn = kopf.index("WKN") if "WKN" in kopf else None
         karte = {}
         for z in zeilen[kopf_i + 1:]:
             f = z.split(";")
             if len(f) <= max(i_isin, i_mn) or not f[i_mn].strip():
                 continue
+            if i_wkn is not None and len(f) > i_wkn and f[i_wkn].strip():
+                XETRA_WKN[f[i_isin].strip()] = f[i_wkn].strip()
             eur = i_cur is not None and len(f) > i_cur and f[i_cur].strip() == "EUR"
             if f[i_isin] not in karte or eur:
                 karte[f[i_isin].strip()] = f[i_mn].strip()

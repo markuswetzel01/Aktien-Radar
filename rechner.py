@@ -79,7 +79,7 @@ RECHNER_TEIL = r"""
 <div data-p="sparen">
 <div class="box"><h3>Aktien und ETFs <span id="rech-summe" class="hinweis"></span></h3>
 <div id="rech-pos"></div>
-<div class="dazu"><input type="text" id="rech-suche" list="rech-liste" placeholder="Name, Kürzel oder ISIN" aria-label="Aktie oder ETF suchen"><datalist id="rech-liste"></datalist>
+<div class="dazu"><input type="text" id="rech-suche" list="rech-liste" placeholder="Name, Kürzel, ISIN oder WKN" aria-label="Aktie oder ETF suchen"><datalist id="rech-liste"></datalist>
 <button id="rech-dazu">Hinzufügen</button><button id="rech-frei">Eigene Position</button></div></div>
 
 <div class="box"><h3>Einzahlungen</h3><div class="zwei">

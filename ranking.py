@@ -391,7 +391,7 @@ TEIL = r"""
 <div class="karten" id="rk-karten"></div>
 <div class="leiste"><label><span id="rk-glabel"></span> <select id="rk-gruppe"></select></label>
 <label id="rk-ixl">Index <select id="rk-index"></select></label>
-<input type="search" id="rk-suche" placeholder="Name, Kürzel oder ISIN" aria-label="Suche">
+<input type="search" id="rk-suche" placeholder="Name, Kürzel, ISIN oder WKN" aria-label="Suche">
 <label><input type="checkbox" id="rk-sauber"> ohne Warnhinweise</label></div>
 <p class="hinweis" id="rk-info"></p>
 <div class="tab"><table class="haupt"><thead id="rk-kopf"></thead><tbody id="rk-tab"></tbody></table></div>

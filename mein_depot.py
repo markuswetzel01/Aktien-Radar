@@ -60,7 +60,7 @@ TEIL = r"""
 <label style="flex-direction:row;align-items:center"><input type="checkbox" id="mk-diskret"> Beträge verbergen</label></div>
 <h3>Bestände</h3>
 <div class="tab"><table><thead><tr><th class="l">Name</th><th>Stück</th><th>Kaufkurs €</th><th>Kurs €</th><th>Wert €</th><th>seit Kauf</th><th>Anteil</th><th></th></tr></thead><tbody id="mk-pos"></tbody></table></div>
-<div class="leiste"><label>Aktie oder ETF<input class="breit" type="text" id="mk-suche" list="mk-liste" placeholder="Name, Kürzel oder ISIN"></label><datalist id="mk-liste"></datalist>
+<div class="leiste"><label>Aktie oder ETF<input class="breit" type="text" id="mk-suche" list="mk-liste" placeholder="Name, Kürzel, ISIN oder WKN"></label><datalist id="mk-liste"></datalist>
 <label>Stück<input type="text" id="mk-stueck" inputmode="decimal"></label><label>Kaufkurs €<input type="text" id="mk-kauf" inputmode="decimal"></label>
 <button id="mk-dazu">Hinzufügen</button></div>
 <p class="hinweis" id="mk-info"></p>

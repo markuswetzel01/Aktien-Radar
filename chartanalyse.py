@@ -176,7 +176,7 @@ TEIL = r"""
 <div id="ca">
 <h2>Chartanalyse</h2>
 <div class="leiste">
-  <input id="ca-suche" type="search" list="ca-liste" placeholder="Aktie, ETF, Index oder ISIN suchen …" style="flex:1;min-width:220px" autocomplete="off">
+  <input id="ca-suche" type="search" list="ca-liste" placeholder="Aktie, ETF, Index, ISIN oder WKN suchen …" style="flex:1;min-width:220px" autocomplete="off">
   <datalist id="ca-liste"></datalist>
 </div>
 <div class="leiste" id="ca-schnell"></div>

@@ -90,6 +90,11 @@ Gilt für alle Klicks auf Namen (Screener, Top & Flop, Chart-Punkte); Auswahl wi
 Mit ISIN öffnet sich direkt die Seite des Werts, sonst die Suche nach dem Namen. ISINs: ETFs aus justETF, Xetra-Aktien aus der Liste der Deutschen Börse, übrige Aktien über Wikidata (isin.py; bei mehreren Aktiengattungen keine ISIN, Prüfziffer geprüft).
 Die Daten kommen weiterhin von Yahoo und justETF.
 
+## Suche mit WKN
+
+Alle Suchfelder finden auch WKNs ausländischer Werte (`wkn.py`, Quelle: Xetra-Liste der Deutschen Börse).
+Fehlt eine WKN, in `ERGAENZT` in `wkn.py` von Hand eintragen. Wie viele Werte zugeordnet sind, steht im Protokoll des Laufs („WKN: … von …“).
+
 ## Ranking
 
 `ranking.py` bewertet Dividendenaktien und ETFs mit je 100 Punkten (Reiter „Ranking“). Grenzen und Gewichte stehen in den Funktionen `aktie()` und `etfs()`, die Regeln zeigt die Seite selbst an. Fehlende Werte werden nicht als 0 gezählt, unter 70 % Datenabdeckung gibt es keinen Rang.
