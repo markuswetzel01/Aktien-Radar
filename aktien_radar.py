@@ -533,7 +533,13 @@ QUADRANTEN = {  # Name -> Farbe
 }
 
 
+# Werte, die an ihrer Börse in einer anderen Währung gehandelt werden als dort üblich
+WAEHRUNG_ABWEICHEND = {"CPG.L": "USD", "IHG.L": "USD", "MTLN.L": "EUR"}
+
+
 def waehrung_von(ticker):
+    if ticker in WAEHRUNG_ABWEICHEND:
+        return WAEHRUNG_ABWEICHEND[ticker]
     if "." not in ticker:
         return "USD"
     return WAEHRUNG.get(ticker.rsplit(".", 1)[1].upper())
