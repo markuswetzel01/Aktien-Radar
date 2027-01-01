@@ -88,6 +88,32 @@ const Kern = (() => {
     for (let i = 1; i <= 1200; i++) { v = v * m + rate * auf(steig, Math.floor((i - 1) / 12)); if (v >= ziel) return i; }
     return null;
   };
+  // Auszahlplan, Rate am Monatsende und netto. gew = Gewinnanteil im Depot in %, quote = % vom Depotwert je Jahr statt fester Rate.
+  // Steuer nur auf den Gewinnanteil jeder Auszahlung, Freibetrag jedes Jahr neu. leer = Monate mit voller Rate, null = reicht
+  const auszahlplan = (K, gew, { rate = 0, quote = 0, r, infl = 0, dyn, st, jahre }) => {
+    const m = monat(r), s = st ? kest(st.kirche) / 100 : 0, p = st ? 1 - st.tf / 100 : 0; let V = K, B = K * (1 - gew / 100), leer = null, netto = 0, steuer = 0; const rows = [{ j: 0, w: K, n: 0, st: 0, rate: 0 }];
+    for (let j = 1; j <= jahre && leer === null; j++) {
+      let frei = st ? st.pausch : 0, jn = 0, js = 0; const fest = V * quote / 1200;
+      for (let i = 0; i < 12; i++) {
+        V *= m; if (V <= 0.005) { leer = (j - 1) * 12 + i; V = 0; break; }
+        const f = Math.max(0, (V - B) / V) * p, will = quote ? fest : rate * f <= frei ? rate : (rate - frei * s) / (1 - f * s), G = Math.min(will, V), pf = G * f, x = Math.max(0, pf - frei) * s;
+        frei = Math.max(0, frei - pf); B -= B * G / V; V -= G; jn += G - x; js += x;
+        if (will > G + 0.005) { leer = (j - 1) * 12 + i; V = 0; break; }
+      }
+      netto += jn; steuer += js; rows.push({ j, w: V, n: jn, st: js, rate: quote ? jn / 12 : rate });
+      if (dyn) rate *= 1 + infl / 100;
+    }
+    return { rows, leer, rest: V, netto, steuer };
+  };
+  const auszahlrate = (K, gew, o, ziel) => { // höchste Anfangsrate, nach der am Ende noch ziel übrig ist; null = nicht möglich
+    const ok = rate => { const a = auszahlplan(K, gew, { ...o, rate }); return a.leer === null && a.rest >= ziel - 0.01; };
+    if (!ok(0)) return null; let lo = 0, hi = K; while (ok(hi)) hi *= 2;
+    for (let i = 0; i < 55; i++) { const x = (lo + hi) / 2; if (ok(x)) lo = x; else hi = x; } return lo;
+  };
+  const auszahlkapital = (rate, gew, o) => { // nötiges Startkapital für Rate und Dauer
+    const ok = K => auszahlplan(K, gew, { ...o, rate }).leer === null; let lo = 0, hi = Math.max(1, rate * 12); while (!ok(hi)) { lo = hi; hi *= 2; if (hi > 1e15) return null; }
+    for (let i = 0; i < 55; i++) { const x = (lo + hi) / 2; if (ok(x)) hi = x; else lo = x; } return hi;
+  };
   // Interner Zinsfuß bei beliebigen Tagen: [[Tage seit Beginn, Betrag]], Betrag aus Sicht des Anlegers
   const xirr = fl => { const f = r => fl.reduce((a, [t, b]) => a + b / Math.pow(1 + r, t / 365), 0); const r = halb(f, -0.9999, 100); return r === null ? null : r * 100; };
   const kapitalwert = (zins, fl) => fl.reduce((a, b, i) => a + b / auf(zins, i), 0);
@@ -142,6 +168,6 @@ const Kern = (() => {
     return { grund, kind, bonus, zul, extra, vorteil, summe: zul + extra };
   };
 
-  return { auf, monat, halb, kest, gewinnsteuer, netto, brutto, tarif, est, soli, einkommen, lohn, selbst, gewerbe, dcf, dcfUmkehr, reihe, ende, sparrate, sparrateNetto, spardauer, xirr, kapitalwert, kredit, annuitaet, mietenKaufen, vorab, umschichten, avDepot };
+  return { auf, monat, halb, kest, gewinnsteuer, netto, brutto, tarif, est, soli, einkommen, lohn, selbst, gewerbe, dcf, dcfUmkehr, reihe, ende, sparrate, sparrateNetto, spardauer, auszahlplan, auszahlrate, auszahlkapital, xirr, kapitalwert, kredit, annuitaet, mietenKaufen, vorab, umschichten, avDepot };
 })();
 if (typeof module !== 'undefined') module.exports = Kern;
