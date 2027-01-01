@@ -10,6 +10,7 @@ const z = (id, n, w, e = '€', o = {}) => ({ a: 'z', id, n, w, e, ...o });
 const s = (id, n, w, opt, o = {}) => ({ a: 's', id, n, w, opt, ...o });
 const h = (id, n, w) => ({ a: 'h', id, n, w });
 const k = n => ({ a: 'k', n });
+const TAKT = [['1', 'jährlich'], ['12', 'monatlich']];
 const KIRCHE = s('kirche', 'Kirchensteuer', '0', [['0', 'keine'], ['8', '8 % (BY, BW)'], ['9', '9 % (übrige Länder)']]);
 const FONDS = s('tf', 'Art der Anlage', '0', [['0', 'Einzelaktie'], ['30', 'Aktien-ETF (30 % steuerfrei)'], ['15', 'Mischfonds (15 % steuerfrei)'], ['00', 'Anleihen-ETF, sonstige']], { ganz: 1 });
 const TEIL = s('tf', 'Art des Fonds', '30', [['30', 'Aktien-ETF (30 % steuerfrei)'], ['15', 'Mischfonds (15 % steuerfrei)'], ['0', 'Anleihen-ETF, sonstige']], { ganz: 1 });
@@ -217,14 +218,14 @@ const RECHNER = [
   }, e: ['Alle Werte gelten für das erste Jahr und vor Steuer. Abschreibung und Wertänderung sind nicht enthalten.', 'Ist der Nettomietertrag niedriger als der Kreditzins, drückt jeder geliehene Euro die Rendite.'] },
 
 ['Steuer und Betrieb'],
-{ id: 'einkommensteuer', n: 'Einkommensteuer', i: 'Steuer, Soli und Grenzsteuersatz nach dem Tarif 2026. Er gilt auch 2027, solange der Bundestag die geplante Reform nicht beschließt.', w: 'grenzsteuersatz splitting soli grundfreibetrag',
-  f: [z('zve', 'Zu versteuerndes Einkommen', 60000, '€', { min: 0, ganz: 1 }), s('paar', 'Veranlagung', '0', [['0', 'einzeln'], ['1', 'zusammen (Splitting)']], { ganz: 1 }), { ...KIRCHE, ganz: 1 }],
+{ id: 'einkommensteuer', n: 'Einkommensteuer', i: 'Steuer, Soli und Grenzsteuersatz nach dem Tarif 2026. Er gilt auch 2027, solange der Bundestag die geplante Reform nicht beschließt. Gemeint ist das zu versteuernde Einkommen, nicht der Bruttolohn.', w: 'monatlich verdienst gehalt zusammenveranlagung grenzsteuersatz splitting soli grundfreibetrag',
+  f: [s('paar', 'Veranlagung', '0', [['0', 'einzeln'], ['1', 'zusammen (Splitting)']], { ganz: 1 }), z('zve', 'Dein Einkommen', 60000, '€', { min: 0 }), s('takt', 'Angabe', '1', TAKT), z('zve2', '2. Einkommen', 0, '€', { min: 0, wenn: v => +v.paar === 1 }), s('takt2', 'Angabe 2. Einkommen', '1', TAKT, { wenn: v => +v.paar === 1 }), { ...KIRCHE, ganz: 1 }],
   r(v) {
-    const p = v.paar === 1, a = K.einkommen(v.zve, p, v.kirche), m = Math.max(p ? 200000 : 100000, v.zve * 1.5), P = Array.from({ length: 41 }, (_, i) => m * i / 40).map(q => [q, K.einkommen(q, p, v.kirche)]);
-    return { kopf: 'Steuer im Jahr', wert: eur2(a.summe), satz: `Es bleiben ${eur(a.netto)}. Von den nächsten 1.000 € Einkommen gehen ${eur(a.grenz * 10)} an Steuern ab.`,
-      kach: [['Einkommensteuer', eur(a.est)], ['Solidaritätszuschlag', eur2(a.soli)], ...(v.kirche ? [['Kirchensteuer', eur2(a.kirche)]] : []), ['Durchschnittssatz', pz(a.schnitt)], ['Grenzsteuersatz', pz(a.grenz)]],
+    const p = v.paar === 1, e1 = v.zve * v.takt, e2 = p ? v.zve2 * v.takt2 : 0, ges = e1 + e2, a = K.einkommen(ges, p, v.kirche), m = Math.max(p ? 200000 : 100000, ges * 1.5), P = Array.from({ length: 41 }, (_, i) => m * i / 40).map(q => [q, K.einkommen(q, p, v.kirche)]);
+    return { kopf: 'Steuer im Jahr', wert: eur2(a.summe), satz: `Das sind ${eur2(a.summe / 12)} im Monat. Es bleiben ${eur(a.netto)} im Jahr. Von den nächsten 1.000 € Einkommen gehen ${eur(a.grenz * 10)} an Steuern ab.`,
+      kach: [['Einkommen im Jahr', eur(ges), p ? `${eur(e1)} + ${eur(e2)}` : ''], ['Einkommensteuer', eur(a.est)], ['Solidaritätszuschlag', eur2(a.soli)], ...(v.kirche ? [['Kirchensteuer', eur2(a.kirche)]] : []), ['Durchschnittssatz', pz(a.schnitt)], ['Grenzsteuersatz', pz(a.grenz)]],
       bild: { t: 'Steuersatz nach Einkommen in Prozent', x: 'Einkommen', fx: eur, fy: a => pz(a), s: [['Grenzsteuersatz', P.map(q => [q[0], q[1].grenz])], ['Durchschnitt', P.map(q => [q[0], q[1].schnitt])]] } };
-  }, e: ['Grundfreibetrag 12.348 €, Spitzensatz 42 % ab 69.879 €, 45 % ab 277.826 € (einzeln).', 'Soli erst ab 20.350 € Einkommensteuer (zusammen 40.700 €), darüber gleitend.', 'Sozialabgaben, Kinderfreibeträge und die Anrechnung der Gewerbesteuer sind nicht enthalten.', '<a href="https://www.gesetze-im-internet.de/estg/__32a.html">§ 32a EStG</a> · <a href="https://www.finanzen.net/ratgeber/news/das-aendert-sich-2027-steuern-abgaben-und-depot-22-12-2026-03/">Stand der Reform 2027</a>'] },
+  }, e: ['Monatliche Angaben zählen mal 12. Weihnachts- und Urlaubsgeld dafür auf die Monate verteilen oder jährlich eingeben.', 'Zu versteuern ist das Einkommen nach Abzug von Werbungskosten, Vorsorge und Sonderausgaben. Es steht im Steuerbescheid.', 'Grundfreibetrag 12.348 €, Spitzensatz 42 % ab 69.879 €, 45 % ab 277.826 € (einzeln).', 'Soli erst ab 20.350 € Einkommensteuer (zusammen 40.700 €), darüber gleitend.', 'Sozialabgaben, Kinderfreibeträge und die Anrechnung der Gewerbesteuer sind nicht enthalten.', '<a href="https://www.gesetze-im-internet.de/estg/__32a.html">§ 32a EStG</a> · <a href="https://www.finanzen.net/ratgeber/news/das-aendert-sich-2027-steuern-abgaben-und-depot-22-12-2026-03/">Stand der Reform 2027</a>'] },
 
 { id: 'gewerbesteuer', n: 'Gewerbesteuer', i: 'Für Einzelunternehmen und Personengesellschaften, mit Anrechnung auf die Einkommensteuer.', w: 'hebesatz messbetrag selbständig',
   f: [z('g', 'Gewinn aus Gewerbebetrieb', 80000, '€', { min: 0, ganz: 1 }), z('h', 'Hebesatz deiner Gemeinde', 400, '%', { min: 200, max: 1000, ganz: 1 })],
