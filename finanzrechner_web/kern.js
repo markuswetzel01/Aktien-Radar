@@ -29,7 +29,7 @@ const Kern = (() => {
     return { est: e, soli: s, kirche: k, summe: sum, netto: zve - sum, schnitt: zve > 0 ? sum / zve * 100 : 0, grenz: (g(zve + 1000) - g(zve)) / 10 };
   };
   // ---- Bruttolohn (Jahr) -> Sozialabgaben 2027 und zu versteuerndes Einkommen, gesetzlich versichert
-  const SV = { bbgKV: 76500, bbgRV: 106200, mini: 633, midi: 2000, rv: 9.3, av: 1.3, kv: 7.3 + 1.45, pv: 1.8, kinderlos: 0.6, wk: 1230, sa: 36 };
+  const SV = { bbgKV: 76500, bbgRV: 106200, mini: 633, midi: 2000, rv: 9.3, av: 1.3, kv: 7.3 + 1.45, pv: 1.8, kinderlos: 0.9, wk: 1230, sa: 36, zusatz: 2.9, minFrei: 4130 / 3 };
   const lohn = (brutto, kinderlos) => {
     const m = brutto / 12;
     if (m <= SV.mini) return { brutto, mini: true, rv: 0, av: 0, kv: 0, pv: 0, sozial: 0, wk: 0, sa: 0, vorsorge: 0, zve: 0 };
@@ -38,6 +38,14 @@ const Kern = (() => {
     const rv = r * SV.rv, av = r * SV.av, kv = k * SV.kv, pv = k * (SV.pv + (kinderlos ? SV.kinderlos : 0));
     const vorsorge = rv + Math.max(kv * 0.96 + pv, Math.min(1900, kv + pv + av)); // § 10 Abs. 1 Nr. 2-3a, Abs. 4 EStG
     return { brutto, mini: false, rv, av, kv, pv, sozial: rv + av + kv + pv, wk: SV.wk, sa: SV.sa, vorsorge, zve: Math.max(0, brutto - SV.wk - SV.sa - vorsorge) };
+  };
+  // Selbständig und freiwillig gesetzlich versichert: ganzer Beitrag selbst, Mindestbemessung = 1/3 der Bezugsgröße
+  const selbst = (gewinn, { art, eigen = 0, krankengeld, rente = 0, kinderlos }) => { // art: 0 Höchstbeitrag, 1 nach Gewinn, 2 eigener Monatsbeitrag
+    const sk = (krankengeld ? 14.6 : 14) + SV.zusatz, sp = 2 * SV.pv + (kinderlos ? SV.kinderlos : 0);
+    const b = art === 1 ? Math.min(SV.bbgKV, Math.max(12 * SV.minFrei, gewinn)) : SV.bbgKV;
+    const kv = art === 2 ? 12 * eigen * sk / (sk + sp) : b * sk / 100, pv = art === 2 ? 12 * eigen - kv : b * sp / 100;
+    const vorsorge = rente + kv * (krankengeld ? 0.96 : 1) + pv;
+    return { brutto: gewinn, mini: false, rv: rente, av: 0, kv, pv, sozial: rente + kv + pv, wk: 0, sa: SV.sa, vorsorge, zve: Math.max(0, gewinn - SV.sa - vorsorge) };
   };
   const gewerbe = (gewinn, hebesatz) => {
     const ertrag = Math.max(0, Math.floor(gewinn / 100) * 100 - 24500), mess = ertrag * 0.035, st = mess * hebesatz / 100;
@@ -121,6 +129,6 @@ const Kern = (() => {
     return { grund, kind, bonus, zul, extra, vorteil, summe: zul + extra };
   };
 
-  return { auf, monat, halb, kest, tarif, est, soli, einkommen, lohn, gewerbe, dcf, dcfUmkehr, reihe, ende, sparrate, spardauer, xirr, kapitalwert, kredit, annuitaet, mietenKaufen, vorab, umschichten, avDepot };
+  return { auf, monat, halb, kest, tarif, est, soli, einkommen, lohn, selbst, gewerbe, dcf, dcfUmkehr, reihe, ende, sparrate, spardauer, xirr, kapitalwert, kredit, annuitaet, mietenKaufen, vorab, umschichten, avDepot };
 })();
 if (typeof module !== 'undefined') module.exports = Kern;
