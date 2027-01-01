@@ -8,6 +8,7 @@ import yfinance as yf
 
 import achsen
 import chartanalyse
+import eigene as eigene_werte
 import ranking
 import startseite
 import screener
@@ -80,13 +81,17 @@ def eigene_dazu(liste):
         thema = e.get("thema", "").strip()
         treffer = liste.index[liste["isin"] == isin]
         if len(treffer):   # steht schon in der Liste: nur als eigenen ETF markieren
+            eigene_werte.STATUS[isin] = [liste.at[treffer[0], "ticker"], liste.at[treffer[0], "name"], ""]
             for i in treffer:
                 liste.at[i, "themen"] = list(dict.fromkeys(liste.at[i, "themen"] + [EIGENE_THEMA]))
             continue
         ticker = xetra[isin] + ".DE" if isin in xetra else xetra_kuerzel(isin)
         if not ticker:
             print(f"Eigener ETF {isin}: kein Xetra-Kürzel gefunden, übersprungen.")
+            eigene_werte.STATUS[isin] = [None, e.get("name", "").strip() or isin, "Kein Xetra-Kürzel gefunden."]
             continue
+        if not e.get("name", "").strip() or not e.get("ter", "").strip():   # nur ISIN eingetragen: Rest von justETF
+            e = {**e, **{k: v for k, v in eigene_werte.etf_profil(isin).items() if not e.get(k, "").strip()}}
         name = e.get("name", "").strip()
         if not name:
             try:
@@ -94,6 +99,7 @@ def eigene_dazu(liste):
                 name = info.get("longName") or info.get("shortName") or ticker
             except Exception:
                 name = ticker
+        eigene_werte.STATUS[isin] = [ticker, name, ""]
         neu.append({"bereich": "Eigene", "thema": thema or EIGENE_THEMA, "isin": isin, "ticker": ticker,
                     "name": name, "ter": pd.to_numeric(e.get("ter", ""), errors="coerce"),
                     "groesse_mio": pd.to_numeric(e.get("groesse_mio", ""), errors="coerce"),

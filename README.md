@@ -23,9 +23,17 @@ sowie die eigene `tickers.csv`.
 - Indizes an- oder abschalten: `INDIZES_LADEN` in `aktien_radar.py`.
 - Fundamentaldaten (Yahoo) werden 7 Tage zwischengespeichert; der erste Lauf dauert länger.
 
+## Werte hinzufügen (WKN oder ISIN)
+
+In beiden Screenern oben „Wert hinzufügen“: WKN oder ISIN eingeben, fertig (`eigene.py`). Ob Aktie oder ETF, erkennt die App selbst.
+Nötig ist einmal je Gerät der GitHub-Schlüssel der Musterdepots. Aktien landen in `aktien_eigene.csv`, ETFs in `etf_eigene.csv`
+(beide öffentlich lesbar); das Speichern startet den Neubau (etwa 3 Minuten). Mit × entfernen.
+WKN und Name kommen aus der Xetra-Liste der Deutschen Börse; was dort fehlt, geht nur per ISIN und wird bei Yahoo gesucht.
+Fehlende ETF-Angaben (Kosten, Größe) holt der Neubau einmalig von justETF.
+
 ## Eigene ETFs im ETF-Screener
 
-Datei `etf_eigene.csv` auf GitHub öffnen, Stift-Symbol, eine Zeile je ETF ergänzen, „Commit changes“.
+Am einfachsten in der App, siehe „Werte hinzufügen“. Von Hand geht es weiterhin: Datei `etf_eigene.csv` auf GitHub öffnen, Stift-Symbol, eine Zeile je ETF ergänzen, „Commit changes“.
 Nötig ist nur die ISIN; Thema, Name, TER (in %) und Fondsgröße (Mio. €) sind optional:
 
     isin,thema,name,ter,groesse_mio
