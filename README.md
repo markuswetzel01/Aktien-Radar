@@ -63,6 +63,13 @@ Kapital erhalten). Szenarien verschieben alle Renditen um eine Abweichung in Pro
 nicht verkauft, die Steuer fällt anteilig bei den Auszahlungen an. Den Basiszins jedes Jahr im Januar prüfen (`STANDARD` in `rechner.py`).
 Startwerte sind neutrale Beispiele; eigene Eingaben bleiben nur im Browser, „Eingaben übertragen“ für andere Geräte.
 
+## Finanzrechner
+
+Reiter „Finanzrechner“ (`finanzrechner.py`, Seite in `finanzrechner_web/`): 22 Rechner für Aktien, ETFs, Rendite, Kredit,
+Immobilien, Steuer und Betrieb. „+“ → „Aktie bewerten“ in den Screenern übernimmt Kurs und Firmenzahlen aus dem letzten Lauf;
+fehlende Werte bleiben leer, eine fehlende Dividende zählt als 0. Jedes Jahr prüfen: Basiszins (`vorabpauschale` in `rechner.js`), Einkommensteuertarif und
+Soli-Freigrenze (`tarif` und `soli` in `kern.js`), Beitragssätze, Beitragsbemessungsgrenzen und Pauschalen (`SV` in `kern.js`).
+
 ## Musterdepots
 
 Reiter „Musterdepots“: 8 Depots (umbenennbar) mit je 200.000 € Start. Kaufen über „+“ in den Screenern,

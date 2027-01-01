@@ -1,0 +1,80 @@
+/* Gestaltung des Super-Finanzrechners. Alles unter #fin, damit die übrige App unberührt bleibt.
+   Die Grundfarben (--petrol, --linie, ...) kommen aus design.py. */
+#fin{--s1:#007f8e;--s2:#c2410c;--s3:#7c5aa6;line-height:1.5;font-size:16px;font-variant-numeric:tabular-nums}
+#fin *{box-sizing:border-box;min-width:0}
+#fin button,#fin input,#fin select{font:inherit;color:inherit}
+#fin :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#fin a{color:var(--petrol);text-underline-offset:3px}
+#fin{max-width:1240px;margin:auto;padding:20px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:26px;align-items:start}
+#fin aside{align-self:stretch}
+#fin nav{position:sticky;top:calc(var(--kopf1,0px) + 16px);max-height:calc(100vh - var(--kopf1,0px) - 32px);overflow-y:auto}
+#fin nav h2{font-size:14px;margin:14px 0 4px;padding:0 10px;color:var(--leise);font-weight:600}
+#fin nav h2:first-child{margin-top:0}
+#fin nav a{display:block;padding:7px 10px;border-radius:8px;text-decoration:none;color:var(--text);font-size:15px;line-height:1.3}
+#fin nav a:hover{background:#dbe5eb}
+#fin nav a[aria-current]{background:var(--nacht);color:#fff;font-weight:600}
+#fin #fin-wahl{display:none}
+#fin main h2{margin:0;font-size:30px;font-weight:650;font-stretch:112%;letter-spacing:-.015em;line-height:1.12}
+#fin .intro{margin:6px 0 18px;max-width:68ch;color:var(--leise)}
+#fin .teil{display:grid;grid-template-columns:minmax(270px,330px) minmax(0,1fr);gap:18px;align-items:start}
+#fin form,#fin .feld{background:#fff;border:1px solid var(--linie);border-radius:14px;padding:16px 18px}
+#fin form h3{font-size:16px;font-weight:650;margin:18px 0 8px}
+#fin form h3:first-child{margin-top:0}
+#fin .zwei{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+#fin label{display:block;font-size:13.5px;line-height:1.3;color:var(--leise)}
+#fin .ein{display:flex;align-items:center;margin-top:4px;border:1px solid #93a7b6;border-radius:8px;background:#fff}
+#fin .ein:focus-within{outline:3px solid var(--gold);outline-offset:1px}
+#fin .ein input{flex:1;width:100%;min-height:42px;border:0;background:none;outline:0;padding:6px 4px 6px 10px;font-size:16px;color:var(--text)}
+#fin .ein i{font-style:normal;padding-right:9px;font-size:13.5px;white-space:nowrap}
+#fin label>select{display:block;width:100%;min-height:44px;margin-top:4px;padding:6px 8px;border:1px solid #93a7b6;border-radius:8px;background:#fff;font-size:16px;color:var(--text)}
+#fin .ganz{grid-column:1/-1}
+#fin .ha{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px;color:var(--text)}
+#fin .ha input{width:20px;height:20px;accent-color:var(--petrol);flex:none}
+#fin .zeile{display:grid;gap:8px;align-items:end;margin-bottom:8px}
+#fin .zeile .ein i{display:none}
+#fin button{min-height:44px;padding:8px 14px;border:1px solid #93a7b6;border-radius:8px;background:#fff;cursor:pointer;font-size:15px;font-weight:550}
+#fin button:hover{border-color:var(--petrol);color:var(--petrol)}
+#fin .weg{padding:0;width:40px;border-color:transparent;color:var(--schlecht);font-size:21px}
+#fin .fuss{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+#fin .erg{display:grid;gap:16px}
+#fin .haupt{background:var(--nacht);color:#fff;border-radius:14px;padding:18px 22px}
+#fin .haupt p{margin:0;color:#c3d1dd}
+#fin .haupt b{display:block;font-size:clamp(32px,5vw,46px);font-weight:700;font-stretch:115%;letter-spacing:-.02em;line-height:1.12;margin:2px 0 6px;overflow-wrap:anywhere}
+#fin .haupt .satz{color:#fff;max-width:62ch}
+#fin .kacheln{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));background:#fff;border:1px solid var(--linie);border-radius:14px;overflow:hidden}
+#fin .kacheln div{box-shadow:1px 1px 0 var(--linie);padding:12px 16px;font-size:13.5px;color:var(--leise);line-height:1.35}
+#fin .kacheln b{display:block;font-size:21px;font-weight:650;color:var(--text);letter-spacing:-.01em}
+#fin .feld h3{margin:0 0 10px;font-size:17px;font-weight:650}
+#fin .leg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin-bottom:6px}
+#fin .leg i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:7px;vertical-align:middle}
+#fin .bild{position:relative}
+#fin svg{display:block;width:100%;height:270px;touch-action:pan-y}
+#fin svg text{font-size:13px;fill:var(--leise)}
+#fin .tip{position:absolute;top:6px;pointer-events:none;background:var(--nacht);color:#fff;border-radius:8px;padding:7px 11px;font-size:13.5px;white-space:nowrap}
+#fin .tip[hidden]{display:none}
+#fin .bal{display:grid;grid-template-columns:150px minmax(0,1fr) 92px;gap:10px;align-items:center;margin:9px 0;font-size:15px}
+#fin .bal span:last-child{text-align:right;font-weight:600}
+#fin .bahn{position:relative;height:22px;background:var(--grund);border-radius:4px}
+#fin .bahn i{position:absolute;inset:0 auto 0 0;background:var(--s1);border-radius:4px}
+#fin .bahn u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:var(--s2)}
+#fin .scroll{overflow-x:auto}
+#fin table{border-collapse:collapse;width:100%;font-size:14.5px}
+#fin th,#fin td{padding:8px 9px;text-align:right;border-bottom:1px solid #e6ecf0;white-space:nowrap}
+#fin th{color:var(--leise);font-weight:600;font-size:13px}
+#fin th:first-child,#fin td:first-child{text-align:left}
+#fin tr:last-child td{border-bottom:0}
+#fin .text td{white-space:normal}
+#fin .text td:last-child,#fin .text th:last-child{text-align:left;color:var(--leise)}
+#fin td.hier{background:var(--hell);font-weight:650}
+#fin summary{cursor:pointer;font-weight:650;min-height:28px}
+#fin details p{margin:8px 0;max-width:70ch}
+#fin details li{margin:4px 0}
+#fin .fehler{background:#fff;border:1px solid var(--schlecht);border-radius:14px;padding:16px 18px;color:var(--schlecht);font-weight:550}
+#fin .sfa{margin:18px 0 0;padding:12px 10px 0;border-top:1px solid #c5d1da;font-size:14px;color:var(--leise)}
+@media(max-width:980px){#fin{display:block;padding:16px}#fin nav{display:none}#fin #fin-wahl{display:block;margin-bottom:18px;font-size:14px}#fin #fin-wahl select{font-weight:600}#fin .sfa.unten{display:block!important}}
+@media(max-width:700px){#fin .teil{grid-template-columns:minmax(0,1fr)}#fin main h2{font-size:26px}#fin .bal{grid-template-columns:minmax(0,1fr) auto}#fin .bal .bahn{grid-row:2;grid-column:1/-1}#fin table{font-size:13.5px}#fin th,#fin td{padding:7px 6px}}
+#fin #fin-suche,#fin .radar input{width:100%;min-height:44px;padding:8px 12px;border:1px solid #93a7b6;border-radius:9px;background:#fff;font-size:16px;margin:0 0 14px}
+#fin .radar input{margin:4px 0 0}
+#fin .radar{margin-bottom:16px}
+#fin [hidden]{display:none}
+section>#fin{padding:0;max-width:none}
