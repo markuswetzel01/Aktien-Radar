@@ -21,6 +21,7 @@ import pandas as pd
 import yfinance as yf
 
 from aktien_radar import _Tabellen
+from wkn import normal
 
 ORDNER = Path(__file__).resolve().parent
 ZIEL = ORDNER / "etf_liste.csv"
@@ -115,6 +116,7 @@ XETRA_CSV = ("https://www.cashmarket.deutsche-boerse.com/resource/blob/1528/"
 
 
 XETRA_WKN = {}   # ISIN -> WKN, wird von xetra_liste() gefüllt
+XETRA_WERTE = []   # [ISIN, WKN, Name, "A"ktie oder "E"TF/ETC/ETN], wird von xetra_liste() gefüllt
 
 
 def xetra_liste():
@@ -127,7 +129,9 @@ def xetra_liste():
         i_isin, i_mn = kopf.index("ISIN"), kopf.index("Mnemonic")
         i_cur = next((i for i, k in enumerate(kopf) if "Currency" in k), None)
         i_wkn = kopf.index("WKN") if "WKN" in kopf else None
-        karte = {}
+        i_name = kopf.index("Instrument") if "Instrument" in kopf else None
+        i_typ = kopf.index("Instrument Type") if "Instrument Type" in kopf else None
+        karte, werte = {}, {}
         for z in zeilen[kopf_i + 1:]:
             f = z.split(";")
             if len(f) <= max(i_isin, i_mn) or not f[i_mn].strip():
@@ -137,6 +141,11 @@ def xetra_liste():
             eur = i_cur is not None and len(f) > i_cur and f[i_cur].strip() == "EUR"
             if f[i_isin] not in karte or eur:
                 karte[f[i_isin].strip()] = f[i_mn].strip()
+            typ = f[i_typ].strip().upper() if i_typ is not None and len(f) > i_typ else ""
+            if typ in ("CS", "ETF", "ETC", "ETN") and i_name is not None:
+                i = f[i_isin].strip()
+                werte[i] = [i, normal(XETRA_WKN.get(i)), f[i_name].strip(), "A" if typ == "CS" else "E"]
+        XETRA_WERTE[:] = werte.values()
         print(f"Xetra-Liste: {len(karte)} Instrumente.")
         return karte
     except Exception as e:

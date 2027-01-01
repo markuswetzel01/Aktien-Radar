@@ -27,6 +27,7 @@ import yfinance as yf
 
 import etf_screener
 import depots
+import eigene
 import finanzrechner
 import achsen
 import rechner
@@ -104,7 +105,7 @@ function radarFinden(s, werte) {   // Name (Kürzel), Kürzel mit/ohne Endung, I
 }
 function radarNichtGefunden(s, treffer, werte) {
   if (treffer.length > 1) return 'Mehrere Treffer. Bitte genauer eingeben, zum Beispiel das Kürzel:\n\n' + treffer.slice(0, 8).map(function (t) { return t + '  ' + (werte[t].n || werte[t]); }).join('\n') + (treffer.length > 8 ? '\n…' : '');
-  return /^[A-Za-z]{2}[A-Za-z0-9]{9}\d$/.test(String(s).replace(/\s/g, '')) ? 'Diese ISIN ist im Radar nicht hinterlegt. Bitte nach dem Namen suchen. Fehlt der Wert ganz, muss er erst in die Liste aufgenommen werden.' : 'Nicht gefunden. Bitte Name, Kürzel, ISIN oder WKN prüfen.';
+  return /^[A-Za-z]{2}[A-Za-z0-9]{9}\d$/.test(String(s).replace(/\s/g, '')) ? 'Diese ISIN ist im Radar nicht hinterlegt. Bitte nach dem Namen suchen. Fehlt der Wert ganz, kannst du ihn im Screener unter „Wert hinzufügen“ aufnehmen.' : 'Nicht gefunden. Bitte Name, Kürzel, ISIN oder WKN prüfen.';
 }
 </script>
 """
@@ -995,6 +996,14 @@ def main():
         teil = index_liste(name)
         teil["index"] = name
         liste = pd.concat([liste, teil], ignore_index=True)
+    eig_isin, eig_wkn = {}, {}
+    try:   # in der App hinzugefügte Aktien (aktien_eigene.csv)
+        teil, eig_isin, eig_wkn, eig_waehrung = eigene.aktien(set(WAEHRUNG))
+        teil["index"] = "Eigene Liste"
+        liste = pd.concat([liste, teil], ignore_index=True)
+        WAEHRUNG_ABWEICHEND.update({t: w for t, w in eig_waehrung.items() if w != waehrung_von(t)})
+    except Exception as e:   # eigene Werte dürfen den Lauf nicht verhindern
+        print(f"Eigene Aktien übersprungen ({e})")
     if "immer" not in liste.columns:
         liste["immer"] = ""
     liste["immer"] = liste["immer"].fillna("").str.strip().str.lower().eq("ja")
@@ -1121,6 +1130,7 @@ def main():
             isin_karte.setdefault(t, i)
     except Exception as e:
         print(f"ISIN-Suche übersprungen ({e})")
+    isin_karte.update({t: i for t, i in eig_isin.items() if t in set(df["Ticker"])})
     wkn_karte = {}
     try:   # WKN ausländischer Werte (bei deutschen steckt sie in der ISIN)
         import wkn
@@ -1128,6 +1138,9 @@ def main():
         wkn_karte = wkn.karte(isin_karte, XETRA_WKN)
     except Exception as e:
         print(f"WKN-Zuordnung übersprungen ({e})")
+    wkn_karte.update({t: w for t, w in eig_wkn.items() if w not in isin_karte.get(t, w)})
+    eigene.ohne_kurse(set(df["Ticker"]) | set(etf_screener.KURSE), dict(fehler))
+    eigene.dateien_schreiben()
     tf_aktien = [[z["Ticker"], z["Name"]] + [None if v is None else round(v, 2) for v in z["TF"]]
                  for _, z in df[ist_aktie & df["Liquide"]].iterrows()]
     try:
@@ -1167,8 +1180,9 @@ def main():
                 json.dumps({t: spuren.get(t, []) for t in list(df["Ticker"]) + list(etf_namen)}, separators=(",", ":"))),
             LINK_JS, rechner.TABS_TEIL, claude_frage.TEIL, SEITEN_JS,
             "<section data-tab='start'>", start_teil, "</section>",
-            "<section data-tab='aktien'>", screener_teil, "</section>",
-            "<section data-tab='etf'>", etf_teil or "<p>ETF-Screener nicht verfügbar.</p>", "</section>",
+            "<section data-tab='aktien'>", eigene.einsetzen(screener_teil, "aktie"), "</section>",
+            "<section data-tab='etf'>", eigene.einsetzen(etf_teil, "etf") or "<p>ETF-Screener nicht verfügbar.</p>", "</section>",
+            eigene.skript(),
             "<section data-tab='ranking'>", ranking_teil, "</section>",
             "<section data-tab='topflop'>", topflop.html(tf_aktien, etf_screener.TOPFLOP, stand), "</section>",
             "<section data-tab='rechner'>", rechner.rechner_html(kurse_rechner), "</section>",

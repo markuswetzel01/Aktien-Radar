@@ -317,6 +317,7 @@ function zeigen() {
     h += '</tr>';
   });
   el('scr-tab').innerHTML = h;
+  if (!r.length && window.eigeneVorschlag) eigeneVorschlag(el('scr-tab'), el('scr-suche').value);
   el('scr-anzahl').textContent = r.length + ' Treffer von ' + D.length + (Object.keys(AUSSEN).length ? ' (' + Object.keys(AUSSEN).length + ' außerhalb der Filter)' : '');
   el('scr-tab').querySelectorAll('.plus').forEach(function (b) {
     b.onclick = function (ev) { ev.stopPropagation(); if (window.radarPlus) radarPlus(b.dataset.t, b); else if (window.rechnerHinzu) rechnerHinzu(b.dataset.t); };
