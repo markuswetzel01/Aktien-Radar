@@ -409,9 +409,9 @@ TABS_TEIL = r"""
 <span style="margin-left:auto;align-self:center;font-size:13px">Analyse öffnen mit <select id="radar-link"></select></span></div>
 <div class="unter" data-g="finden"><button data-tab="aktien">Aktien-Screener</button><button data-tab="etf">ETF-Screener</button><button data-tab="ranking">Ranking</button><button data-tab="topflop">Top &amp; Flop</button></div>
 <div class="unter" data-g="pruefen"><button data-tab="charts">Charts</button><button data-tab="analyse">Chartanalyse</button></div>
-<div class="unter" data-g="geld"><button data-tab="meindepot">Mein Depot</button><button data-tab="depots">Musterdepots</button><button data-tab="rechner">Rechner</button></div></div>
+<div class="unter" data-g="geld"><button data-tab="meindepot">Mein Depot</button><button data-tab="depots">Musterdepots</button><button data-tab="rechner">Rechner</button><button data-tab="finanzrechner">Finanzrechner</button></div></div>
 <script>
-var RADAR_GRUPPEN = { start: ['start'], finden: ['aktien', 'etf', 'ranking', 'topflop'], pruefen: ['charts', 'analyse'], geld: ['meindepot', 'depots', 'rechner'] }, RADAR_ZULETZT = {};
+var RADAR_GRUPPEN = { start: ['start'], finden: ['aktien', 'etf', 'ranking', 'topflop'], pruefen: ['charts', 'analyse'], geld: ['meindepot', 'depots', 'rechner', 'finanzrechner'] }, RADAR_ZULETZT = {};
 window.radarTab = function (name) {
   var g = Object.keys(RADAR_GRUPPEN).filter(function (k) { return RADAR_GRUPPEN[k].indexOf(name) >= 0; })[0];
   RADAR_ZULETZT[g] = name;
@@ -440,7 +440,7 @@ document.querySelectorAll('#radar-tabs .gruppen button').forEach(function (b) { 
 })();
 window.addEventListener('DOMContentLoaded', function () {
   var h = location.hash.replace('#', '');
-  var namen = ['start', 'aktien', 'etf', 'ranking', 'topflop', 'rechner', 'meindepot', 'depots', 'charts', 'analyse'];
+  var namen = ['start', 'aktien', 'etf', 'ranking', 'topflop', 'rechner', 'finanzrechner', 'meindepot', 'depots', 'charts', 'analyse'];
   var alt = { 'screener': 'aktien', 'etf-screener': 'etf' };
   h = alt[h] || h;
   radarTab(namen.indexOf(h) >= 0 ? h : 'start');

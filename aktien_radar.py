@@ -27,6 +27,7 @@ import yfinance as yf
 
 import etf_screener
 import depots
+import finanzrechner
 import achsen
 import rechner
 import topflop
@@ -1131,6 +1132,13 @@ def main():
         print(f"Ranking übersprungen: {e}")
         ranking_teil = "<h2>Ranking</h2><p>Ranking nicht verfügbar.</p>"
     try:
+        roh_fin = screener.ranking_rohdaten()
+        fx_fin = {**eur_kurse({(r or {}).get("fw") for r in roh_fin.values()} - set(fx) - {"", None}), **fx}
+        fin_aktien = finanzrechner.aktien_daten(df[ist_aktie], roh_fin, {w: k for w, k in fx_fin.items() if k}, waehrung_von)
+    except Exception as e:   # ohne Aktiendaten bleibt der Finanzrechner nutzbar
+        print(f"Finanzrechner: Aktiendaten übersprungen ({e})")
+        fin_aktien = {}
+    try:
         start_teil = startseite.html(stand, datetime.now().strftime("%Y-%m-%d"), etf_screener.WELT,
                                      startseite.maerkte(etf_screener.RANKING, etf_screener.TOPFLOP), startseite.breite(df[ist_aktie]), tf_aktien)
     except Exception as e:   # Startseite darf den Rest nicht verhindern
@@ -1158,6 +1166,7 @@ def main():
             "<section data-tab='ranking'>", ranking_teil, "</section>",
             "<section data-tab='topflop'>", topflop.html(tf_aktien, etf_screener.TOPFLOP, stand), "</section>",
             "<section data-tab='rechner'>", rechner.rechner_html(kurse_rechner), "</section>",
+            "<section data-tab='finanzrechner'>", finanzrechner.html(fin_aktien), "</section>",
             "<section data-tab='meindepot'>", mein_depot.html(stand, datetime.now().strftime("%Y-%m-%d")), "</section>",
             "<section data-tab='depots'>", depots.depots_html(stand, datetime.now().strftime("%Y-%m-%d"), md_verlauf, md), "</section>",
             "<section data-tab='charts'><h2>Charts</h2><div id='radar-vergleich'></div>",
