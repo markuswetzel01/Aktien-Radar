@@ -68,7 +68,7 @@ Startwerte sind neutrale Beispiele; eigene Eingaben bleiben nur im Browser, „E
 Reiter „Finanzrechner“ (`finanzrechner.py`, Seite in `finanzrechner_web/`): 21 Rechner für Aktien, ETFs, Rendite, Kredit,
 Immobilien, Steuer und Betrieb. „+“ → „Aktie bewerten“ in den Screenern übernimmt Kurs und Firmenzahlen aus dem letzten Lauf;
 fehlende Werte bleiben leer, eine fehlende Dividende zählt als 0. Jedes Jahr prüfen: Basiszins (`vorabpauschale` in `rechner.js`), Einkommensteuertarif und
-Soli-Freigrenze (`tarif` und `soli` in `kern.js`).
+Soli-Freigrenze (`tarif` und `soli` in `kern.js`), Beitragssätze, Beitragsbemessungsgrenzen und Pauschalen (`SV` in `kern.js`).
 
 ## Musterdepots
 

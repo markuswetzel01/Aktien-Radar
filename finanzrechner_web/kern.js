@@ -28,6 +28,17 @@ const Kern = (() => {
     const g = z => { const q = est(z, paar); return q + soli(q, paar) + q * kirche / 100; };
     return { est: e, soli: s, kirche: k, summe: sum, netto: zve - sum, schnitt: zve > 0 ? sum / zve * 100 : 0, grenz: (g(zve + 1000) - g(zve)) / 10 };
   };
+  // ---- Bruttolohn (Jahr) -> Sozialabgaben 2027 und zu versteuerndes Einkommen, gesetzlich versichert
+  const SV = { bbgKV: 76500, bbgRV: 106200, mini: 633, midi: 2000, rv: 9.3, av: 1.3, kv: 7.3 + 1.45, pv: 1.8, kinderlos: 0.6, wk: 1230, sa: 36 };
+  const lohn = (brutto, kinderlos) => {
+    const m = brutto / 12;
+    if (m <= SV.mini) return { brutto, mini: true, rv: 0, av: 0, kv: 0, pv: 0, sozial: 0, wk: 0, sa: 0, vorsorge: 0, zve: 0 };
+    const b = m < SV.midi ? 12 * SV.midi / (SV.midi - SV.mini) * (m - SV.mini) : brutto; // Midijob: Anteil der Beschäftigten, § 20a SGB IV
+    const r = Math.min(b, SV.bbgRV) / 100, k = Math.min(b, SV.bbgKV) / 100;
+    const rv = r * SV.rv, av = r * SV.av, kv = k * SV.kv, pv = k * (SV.pv + (kinderlos ? SV.kinderlos : 0));
+    const vorsorge = rv + Math.max(kv * 0.96 + pv, Math.min(1900, kv + pv + av)); // § 10 Abs. 1 Nr. 2-3a, Abs. 4 EStG
+    return { brutto, mini: false, rv, av, kv, pv, sozial: rv + av + kv + pv, wk: SV.wk, sa: SV.sa, vorsorge, zve: Math.max(0, brutto - SV.wk - SV.sa - vorsorge) };
+  };
   const gewerbe = (gewinn, hebesatz) => {
     const ertrag = Math.max(0, Math.floor(gewinn / 100) * 100 - 24500), mess = ertrag * 0.035, st = mess * hebesatz / 100;
     return { ertrag, mess, steuer: st, anrechnung: Math.min(4 * mess, st) };
@@ -110,6 +121,6 @@ const Kern = (() => {
     return { grund, kind, bonus, zul, extra, vorteil, summe: zul + extra };
   };
 
-  return { auf, monat, halb, kest, tarif, est, soli, einkommen, gewerbe, dcf, dcfUmkehr, reihe, ende, sparrate, spardauer, xirr, kapitalwert, kredit, annuitaet, mietenKaufen, vorab, umschichten, avDepot };
+  return { auf, monat, halb, kest, tarif, est, soli, einkommen, lohn, gewerbe, dcf, dcfUmkehr, reihe, ende, sparrate, spardauer, xirr, kapitalwert, kredit, annuitaet, mietenKaufen, vorab, umschichten, avDepot };
 })();
 if (typeof module !== 'undefined') module.exports = Kern;
