@@ -60,7 +60,7 @@ jobs:
           cp manifest.json site/manifest.json
           cp -r icons site/icons
           if [ -d ca ]; then cp -r ca site/ca; fi
-          for f in werte.json eigene.json; do if [ -f "$f" ]; then cp "$f" site/; fi; done
+          for f in werte.json eigene.json bewertung.json; do if [ -f "$f" ]; then cp "$f" site/; fi; done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

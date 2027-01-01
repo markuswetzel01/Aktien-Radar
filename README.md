@@ -63,6 +63,13 @@ neutrale Einschätzung (keine Empfehlung). Der Text wird zusätzlich in die Zwis
 
 Kursdaten je Wert liegen nach dem Lauf in `ca/` (nur auf der Seite, nicht im Repository).
 
+## Historische Bewertung
+
+Reiter „Bewertung“ (`bewertung.py`, Seite in `bewertung_teil.html`): Gewinn, KGV, Umsatz und KUV je Geschäftsjahr mit Veränderung zum Vorjahr,
+heutigem Stand und Schätzungen für zwei Jahre. Aufruf über die Suche oder „+“ → „Historische Bewertung“ in den Screenern.
+Quelle ist Yahoo mit den letzten vier Geschäftsjahren; fehlende Jahre bleiben leer. Beträge in der Bilanzwährung,
+Kurse mit dem Devisenkurs des jeweiligen Tages umgerechnet. Die Zahlen liegen im Fundamentaldaten-Cache und nach dem Lauf in `bewertung.json` (nur auf der Seite).
+
 ## Rechner
 
 Reiter „Rechner“ (Kapitalanlagenrechner) mit zwei Teilen: „Ansparen“ (Positionen per „+“ mit Kurs aus dem letzten Lauf,
