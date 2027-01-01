@@ -12,6 +12,14 @@ const Kern = (() => {
   // ---- Steuern auf Kapitalerträge: Kirchensteuer mindert die Abgeltungsteuer (§ 32d Abs. 1 EStG)
   const kest = kirche => { const s = 100 / (4 + kirche / 100); return s * (1 + 0.055 + kirche / 100); }; // % gesamt
 
+  // Steuer auf den Gewinn, einmal beim Verkauf. st = { tf, kirche, pausch } oder null ohne Steuer
+  const gewinnsteuer = (wert, ein, st) => st ? Math.max(0, (wert - ein) * (1 - st.tf / 100) - st.pausch) * kest(st.kirche) / 100 : 0;
+  const netto = (wert, ein, st) => wert - gewinnsteuer(wert, ein, st);
+  const brutto = (ziel, ein, st) => { // nötiger Wert vor Steuer, damit ziel übrig bleibt
+    const g = ziel - ein, p = st ? 1 - st.tf / 100 : 0, s = st ? kest(st.kirche) / 100 : 0;
+    return !st || g * p <= st.pausch ? ziel : ein + (g - s * st.pausch) / (1 - s * p);
+  };
+
   // ---- Einkommensteuer, Tarif 2026 nach § 32a EStG
   const tarif = zve => {
     const x = Math.floor(Math.max(0, zve));
@@ -70,6 +78,11 @@ const Kern = (() => {
   };
   const ende = (...a) => { const r = reihe(...a); return r[r.length - 1][1]; };
   const sparrate = (ziel, start, steig, rendite, jahre) => { const a = ende(start, 0, steig, rendite, jahre), b = ende(0, 1, steig, rendite, jahre); return Math.max(0, (ziel - a) / b); };
+  const sparrateNetto = (ziel, start, steig, rendite, jahre, st) => { // Rate, mit der nach Steuer das Ziel bleibt
+    if (!st) return sparrate(ziel, start, steig, rendite, jahre);
+    const f = r => { const a = reihe(start, r, steig, rendite, jahre)[jahre]; return netto(a[1], a[2], st) - ziel; };
+    return f(0) >= 0 ? 0 : halb(f, 0, sparrate(ziel / (1 - kest(st.kirche) / 100), start, steig, rendite, jahre) + 1, 60);
+  };
   const spardauer = (ziel, start, rate, steig, rendite) => { // Monate, null = in 100 Jahren nicht erreicht
     let v = start; const m = monat(rendite); if (v >= ziel) return 0;
     for (let i = 1; i <= 1200; i++) { v = v * m + rate * auf(steig, Math.floor((i - 1) / 12)); if (v >= ziel) return i; }
@@ -129,6 +142,6 @@ const Kern = (() => {
     return { grund, kind, bonus, zul, extra, vorteil, summe: zul + extra };
   };
 
-  return { auf, monat, halb, kest, tarif, est, soli, einkommen, lohn, selbst, gewerbe, dcf, dcfUmkehr, reihe, ende, sparrate, spardauer, xirr, kapitalwert, kredit, annuitaet, mietenKaufen, vorab, umschichten, avDepot };
+  return { auf, monat, halb, kest, gewinnsteuer, netto, brutto, tarif, est, soli, einkommen, lohn, selbst, gewerbe, dcf, dcfUmkehr, reihe, ende, sparrate, sparrateNetto, spardauer, xirr, kapitalwert, kredit, annuitaet, mietenKaufen, vorab, umschichten, avDepot };
 })();
 if (typeof module !== 'undefined') module.exports = Kern;
