@@ -1067,6 +1067,12 @@ def main():
         mk.append(round(float(n) * z["Kurs"] / fx[w] / 1e9, 2)
                   if w in fx and pd.notna(n) and n else None)
     df["Marktkap_Mrd_EUR"] = mk
+    try:
+        roh_w = screener.ranking_rohdaten()
+        fx_w = {**eur_kurse({(roh_w.get(t) or {}).get("fw") for t in df["Ticker"]} - set(fx) - {"", None}), **fx}
+        df = screener.fremde_bilanz(df, roh_w, fx_w, waehrung_von)
+    except Exception as e:   # Korrektur darf die Seite nicht verhindern
+        print(f"Kennzahlen bei fremder Bilanzwährung nicht geprüft ({e})")
 
     aus = df.drop(columns=["Aktien_Anzahl", "TF"]).copy()
     aus["Indizes"] = aus["Indizes"].apply(", ".join)
