@@ -32,6 +32,7 @@ import finanzrechner
 import achsen
 import rechner
 import topflop
+import bewertung
 import chartanalyse
 import claude_frage
 import design
@@ -1158,6 +1159,13 @@ def main():
         print(f"Finanzrechner: Aktiendaten übersprungen ({e})")
         fin_aktien = {}
     try:
+        roh_bw = screener.bewertung_rohdaten()
+        fx_bw = {**eur_kurse({(d or {}).get("c") for d in roh_bw.values()} - set(fx) - {"", None}), **fx}
+        bewertung_teil = bewertung.html(bewertung.daten(df[ist_aktie], roh_bw, fx_bw, waehrung_von))
+    except Exception as e:   # darf die Seite nicht verhindern
+        print(f"Bewertung übersprungen: {e}")
+        bewertung_teil = "<h2>Historische Bewertung</h2><p>Zurzeit nicht verfügbar.</p>"
+    try:
         start_teil = startseite.html(stand, datetime.now().strftime("%Y-%m-%d"), etf_screener.WELT,
                                      startseite.maerkte(etf_screener.RANKING, etf_screener.TOPFLOP), startseite.breite(df[ist_aktie]), tf_aktien)
     except Exception as e:   # Startseite darf den Rest nicht verhindern
@@ -1210,7 +1218,7 @@ def main():
     except Exception as e:   # darf die Seite nicht verhindern
         print(f"Chartanalyse übersprungen: {e}")
         analyse_teil = "<h2>Chartanalyse</h2><p>Chartanalyse nicht verfügbar.</p>"
-    html.append("<section data-tab='analyse'>" + analyse_teil + "</section>" + design.css() + "</body></html>")
+    html.append("<section data-tab='analyse'>" + analyse_teil + "</section><section data-tab='bewertung'>" + bewertung_teil + "</section>" + design.css() + "</body></html>")
     (ORDNER / "aktien_radar.html").write_text("\n".join(html), encoding="utf-8")
 
     print(f"Fertig: {len(df)} Werte ausgewertet, {len(fehler)} übersprungen.")

@@ -1,0 +1,219 @@
+<style>
+#bw .leiste{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+#bw-suche{flex:1;min-width:220px;font-size:15px}
+#bw .titel{font-size:20px;font-weight:650;margin:14px 0 2px}
+#bw .grau{color:var(--leise,#52657a);font-size:13px;margin:2px 0}
+#bw .gitter{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:14px;margin:12px 0}
+#bw .karte{background:#fff;border:1px solid var(--linie,#d5dee5);border-radius:14px;padding:14px 16px 10px;min-width:0}
+#bw .karte .oben{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;min-height:34px}
+#bw .karte h3{margin:0}
+#bw .karte h3 small{font-weight:400;color:var(--leise,#52657a);font-size:13px}
+#bw .um{display:inline-flex;border:1px solid #a9bac6;border-radius:8px;overflow:hidden}
+body #bw .um button,body #bw .um button.an{border:0!important;border-radius:0!important;padding:5px 11px!important;font-size:13px!important;font-weight:550;cursor:pointer;background:#fff;color:inherit}
+body #bw .um button.an{background:#1d6f78!important;color:#fff!important}
+#bw .bild{position:relative;margin-top:6px}
+#bw svg{display:block}
+#bw .rollen{overflow-x:auto;overflow-y:hidden}
+#bw .tip{position:absolute;pointer-events:none;background:#0c1d30;color:#fff;border-radius:8px;padding:7px 10px;font-size:12.5px;line-height:1.4;max-width:230px;z-index:3;display:none}
+@media(min-width:900px){#bw .lage{min-height:20px}}
+#bw .leg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--leise,#52657a)}
+#bw .leg i{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:6px;vertical-align:-2px;box-sizing:border-box}
+#bw .tabelle{overflow-x:auto}
+#bw table{border-collapse:collapse;width:100%;font-size:13.5px}
+#bw th,#bw td{padding:6px 8px;border-bottom:1px solid #edf1f4;text-align:right;white-space:nowrap}
+#bw th:first-child,#bw td:first-child{text-align:left}
+</style>
+<div id="bw">
+<h2>Historische Bewertung</h2>
+<div class="leiste"><input id="bw-suche" type="search" list="bw-liste" aria-label="Aktie suchen" placeholder="Aktie, Kürzel, ISIN oder WKN suchen …" autocomplete="off"><datalist id="bw-liste"></datalist></div>
+<div class="leiste" id="bw-chips"></div>
+<p class="grau" id="bw-meldung" role="status"></p>
+<div id="bw-inhalt" style="display:none">
+  <div class="titel" id="bw-titel"></div>
+  <p class="grau" id="bw-info"></p>
+  <div class="leiste" id="bw-jahre"></div>
+  <div class="leg"><span><i style="background:#1d6f78"></i>Geschäftsjahr</span><span><i style="background:#0c1d30"></i>Letzte 12 Monate bzw. heute</span><span><i style="background:#e3f0f0;border:1.5px dashed #1d6f78"></i>Schätzung der Analysten</span><span id="bw-schieben" style="display:none">Ältere Jahre: Diagramm nach rechts schieben</span></div>
+  <div class="gitter" id="bw-karten"></div>
+  <details><summary>Alle Zahlen als Tabelle</summary><div class="tabelle"><table id="bw-tabelle"></table></div></details>
+  <p class="grau" id="bw-hinweise"></p>
+</div>
+</div>
+<script>
+(function () {
+var LISTE = __LISTE__, DATEN = null, LADEN = null, AKT = null, NACH = {};
+var WAHL = { g: 'je', k: 'ende', u: 'je', s: 'ende', j: '10' };
+LISTE.forEach(function (z) { NACH[z[0]] = z[1]; });
+function $(id) { return document.getElementById(id); }
+function esc(s) { var d = document.createElement('span'); d.textContent = s == null ? '' : s; return d.innerHTML.replace(/"/g, '&quot;'); }
+function merk(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
+function f(x, n) {
+  if (x == null || !isFinite(x)) return '–';
+  var a = Math.abs(x); if (n == null) n = a >= 1000 ? 0 : a >= 100 ? 1 : a >= 1 ? 2 : 3;
+  return x.toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n }).replace('-', '−');
+}
+function fz(x) { return f(x, Math.abs(x) >= 1000 ? 0 : 1); }                      // KGV und KUV
+function fs(x) { return f(x, Math.abs(x) >= 10 ? 1 : 2); }                         // KUV
+function proz(x) { return x == null ? '' : x > 999 ? '>999 %' : (x > 0.5 ? '+' : x < -0.5 ? '−' : '±') + Math.abs(x).toLocaleString('de-DE', { maximumFractionDigits: 0 }) + ' %'; }
+function aend(neu, alt) { return neu != null && alt != null && alt > 0 && neu > 0 ? (neu / alt - 1) * 100 : null; }   // bei Verlusten nicht aussagekräftig
+function tag(s) { return s && s.length >= 10 ? s.slice(8, 10) + '.' + s.slice(5, 7) + '.' + s.slice(0, 4) : ''; }
+function teil(k, w) { return k != null && w != null && w > 0 ? k / w : null; }
+
+// Punkte einer Karte: {x, v: Wert, p: Änderung %, art: 0 Jahr, 1 heute, 2 Schätzung, tip: [Zeilen], verlust}
+function reihen(d) {
+  var c = d.c, alle = {}, y = WAHL.j === '10' ? d.y.slice(-10) : d.y.slice(), voll = [];
+  y.forEach(function (z, i) { if (i) for (var j = y[i - 1][0] + 1; j < z[0]; j++) voll.push([j]); voll.push(z); });   // Lücken sichtbar lassen
+  var mio = Math.max.apply(null, y.map(function (z) { return Math.abs(z[4] || z[3] || 0); })), teiler = mio >= 1000 ? 1000 : 1, einh = (teiler === 1000 ? 'Mrd. ' : 'Mio. ') + c;
+  function gross(x) { return x == null ? null : x / teiler; }
+  function bau(holJahr, heute, sch, heuteName, verh, tipJahr) {
+    var p = [], vor = null, letzt = null;
+    if (d.y.length > y.length) vor = holJahr(d.y[d.y.length - y.length - 1]);   // Veränderung auch im ersten gezeigten Jahr
+    voll.forEach(function (z) {
+      var v = z.length > 1 ? holJahr(z) : null, o = { x: String(z[0]), v: v, p: aend(v, vor), art: 0, tip: v == null ? ['keine Angabe'] : tipJahr(z, v).concat('Quelle: ' + (z[8] ? 'Jahresbericht an die SEC' : 'Yahoo Finance')) };
+      if (verh && v == null && z[2] != null && z[2] <= 0) { o.verlust = 1; o.tip = ['Verlust, daher kein KGV']; }
+      p.push(o); vor = v; if (v != null) letzt = v;
+    });
+    if (heute) { var hv = heute.v; p.push({ x: heuteName, v: hv, p: aend(hv, vor), art: 1, verlust: heute.verlust, tip: heute.tip }); vor = hv != null ? hv : vor; }
+    sch.forEach(function (s) { if (s.v != null) { p.push({ x: 'E’' + String(s.j).slice(2), v: s.v, p: s.alt !== undefined ? aend(s.v, s.alt) : aend(s.v, vor), art: 2, tip: s.tip }); vor = s.v; } });
+    return p;
+  }
+  var t = d.t, je = d.p, kurs = je ? d.k : null, heuteTip = 'Kurs vom ' + d.kd;
+  var ana = function (s) { return s[3] ? 'Mittel aus ' + s[3] + ' Schätzungen' : 'Analystenschätzung'; };
+  function usJe(s) { return s[4] != null && d.a ? s[4] / d.a : null; }
+  alle.g = WAHL.g === 'je'
+    ? { einheit: c + ' je Aktie', fmt: f, p: bau(function (z) { return je ? z[2] : null; }, je && t[0] != null && { v: t[0], tip: [f(t[0]) + ' ' + c, 'letzte 12 Monate'] },
+        je ? d.s.map(function (s) { return { j: s[0], v: s[1], alt: s[2], tip: [f(s[1]) + ' ' + c, ana(s), 'bereinigt; Vorjahr bereinigt ' + f(s[2])] }; }) : [], '12 Mon.', 0, function (z, v) { return [f(v) + ' ' + c, 'Geschäftsjahr bis ' + tag(z[1])]; }) }
+    : { einheit: einh, fmt: f, p: bau(function (z) { return gross(z[3]); }, t[1] != null && { v: gross(t[1]), tip: [f(gross(t[1])) + ' ' + einh, 'letzte 12 Monate'] }, [], '12 Mon.', 0,
+        function (z, v) { return [f(v) + ' ' + einh, 'Geschäftsjahr bis ' + tag(z[1])]; }), ohne: 'Für den Gesamtgewinn gibt es bei Yahoo keine Schätzung.' };
+  alle.u = WAHL.u === 'je'
+    ? { einheit: c + ' je Aktie', fmt: f, p: bau(function (z) { return je ? z[5] : null; }, je && t[3] != null && { v: t[3], tip: [f(t[3]) + ' ' + c, 'letzte 12 Monate'] },
+        je ? d.s.map(function (s) { var v = usJe(s); return { j: s[0], v: v, alt: s[5] && d.a ? s[5] / d.a : null, tip: [f(v) + ' ' + c, 'Analystenschätzung, heutige Aktienzahl'] }; }) : [], '12 Mon.', 0, function (z, v) { return [f(v) + ' ' + c, 'Geschäftsjahr bis ' + tag(z[1])]; }) }
+    : { einheit: einh, fmt: f, p: bau(function (z) { return gross(z[4]); }, t[2] != null && { v: gross(t[2]), tip: [f(gross(t[2])) + ' ' + einh, 'letzte 12 Monate'] },
+        d.s.map(function (s) { var v = gross(s[4]); return { j: s[0], v: v, alt: gross(s[5]), tip: [f(v) + ' ' + einh, 'Analystenschätzung'] }; }), '12 Mon.', 0, function (z, v) { return [f(v) + ' ' + einh, 'Geschäftsjahr bis ' + tag(z[1])]; }) };
+  function kt(ende, form) { return function (z, v) { return [(form || fz)(v), ende ? 'Kurs zum Ende des Geschäftsjahres (' + tag(z[1]) + ')' : 'Durchschnittskurs des Geschäftsjahres']; }; }
+  alle.k = { einheit: 'Kurs ÷ Gewinn je Aktie', fmt: fz, verh: 1, p: bau(function (z) { return je ? teil(WAHL.k === 'ende' ? z[6] : z[7], z[2]) : null; },
+      kurs != null && t[0] != null && { v: teil(kurs, t[0]), verlust: t[0] <= 0, tip: t[0] <= 0 ? ['Verlust in den letzten 12 Monaten, daher kein KGV'] : [fz(teil(kurs, t[0])), heuteTip] },
+      d.s.map(function (s) { var v = teil(kurs, s[1]); return { j: s[0], v: v, tip: [fz(v), 'heutiger Kurs, geschätzter Gewinn (bereinigt)'] }; }), 'Heute', 1, kt(WAHL.k === 'ende')) };
+  alle.s = { einheit: 'Kurs ÷ Umsatz je Aktie', fmt: fs, verh: 1, p: bau(function (z) { return je ? teil(WAHL.s === 'ende' ? z[6] : z[7], z[5]) : null; },
+      kurs != null && t[3] != null && { v: teil(kurs, t[3]), tip: [fs(teil(kurs, t[3])), heuteTip] },
+      d.s.map(function (s) { var v = teil(kurs, usJe(s)); return { j: s[0], v: v, tip: [fs(v), 'heutiger Kurs, geschätzter Umsatz'] }; }), 'Heute', 0, kt(WAHL.s === 'ende', fs)) };
+  return alle;
+}
+function lage(r) {   // heutiger Wert gegen den Median der Geschäftsjahre
+  var j = r.p.filter(function (x) { return x.art === 0 && x.v != null; }), h = r.p.filter(function (x) { return x.art === 1 && x.v != null; })[0];
+  if (!r.verh || !h || j.length < 3) return '';
+  var s = j.map(function (x) { return x.v; }).sort(function (a, b) { return a - b; }), n = s.length, m = n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2, a = (h.v / m - 1) * 100;
+  return 'Heute ' + r.fmt(h.v) + ', mittlerer Wert (Median) aus ' + n + ' Geschäftsjahren ' + r.fmt(m) + '. ' +
+    (Math.abs(a) < 0.5 ? 'Heute auf gleicher Höhe.' : 'Heute ' + Math.abs(a).toLocaleString('de-DE', { maximumFractionDigits: 0 }) + ' % ' + (a > 0 ? 'höher.' : 'niedriger.'));
+}
+function schritt(s) { var e = Math.pow(10, Math.floor(Math.log10(s))), m = s / e; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * e; }
+function svg(r, breite, name) {
+  var H = 250, L = 44, R = 4, O = 34, U = 24, p = r.p, w = p.map(function (x) { return x.v; }).filter(function (v) { return v != null; });
+  if (!w.length) return '<p class="grau" style="padding:40px 0;text-align:center">Keine Angaben vorhanden.</p>';
+  var sort = w.slice().sort(function (a, b) { return a - b; }), grenze = r.verh && w.length > 3 ? sort[Math.floor(sort.length / 2)] * 4 : Infinity;   // Ausreißer abschneiden, sonst sind die übrigen Balken nicht lesbar
+  var sicht = w.map(function (v) { return Math.min(v, grenze); });
+  var hi = Math.max(0, Math.max.apply(null, sicht)), lo = Math.min(0, Math.min.apply(null, w)), st = schritt((hi - lo) / 4 || 1);
+  hi = Math.ceil(hi / st - 1e-9) * st; lo = Math.floor(lo / st + 1e-9) * st;
+  if (lo < 0) U = 44;
+  var y = function (v) { return O + (hi - v) / (hi - lo) * (H - O - U); }, sp = (breite - L - R) / p.length, bb = Math.min(44, sp * 0.68), klein = sp < 44 ? 10 : 11.5;
+  var nk = st >= 1 ? 0 : Math.min(4, Math.ceil(-Math.log10(st) - 1e-9) + (String(st / Math.pow(10, Math.floor(Math.log10(st)))).indexOf('2.5') === 0 ? 1 : 0)); if (st === 2.5) nk = 1;
+  var h = '<svg width="' + breite + '" height="' + H + '" viewBox="0 0 ' + breite + ' ' + H + '" role="img" aria-label="' + esc(name) + ' je Geschäftsjahr, Zahlen in der Tabelle unten">';
+  for (var v = lo; v <= hi + st / 2; v += st) h += '<line x1="' + L + '" x2="' + (breite - R) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '" stroke="' + (Math.abs(v) < st / 1e6 ? '#93a4b2' : '#e6ecf0') + '"/><text x="' + (L - 7) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end" font-size="11.5" fill="#52657a">' + f(Math.abs(v) < st / 1e6 ? 0 : v, nk) + '</text>';
+  p.forEach(function (x, i) {
+    var m = L + sp * (i + 0.5), l = m - bb / 2;
+    if (i && x.art && !p[i - 1].art) h += '<line x1="' + (L + sp * i).toFixed(1) + '" x2="' + (L + sp * i).toFixed(1) + '" y1="' + (O - 20) + '" y2="' + (H - U) + '" stroke="#b8c6d1" stroke-dasharray="3 4"/>';
+    if (x.v != null) {
+      var kap = x.v > hi, a = y(0), b = y(Math.min(x.v, hi)), hh = Math.max(1.5, Math.abs(a - b)), q = Math.min(4, hh), auf = x.v >= 0, z = auf ? a - hh : a + hh, s = auf ? q : -q;
+      var pfad = 'M' + l.toFixed(1) + ' ' + a.toFixed(1) + 'V' + (z + s).toFixed(1) + 'Q' + l.toFixed(1) + ' ' + z.toFixed(1) + ' ' + (l + q).toFixed(1) + ' ' + z.toFixed(1) + 'H' + (l + bb - q).toFixed(1) + 'Q' + (l + bb).toFixed(1) + ' ' + z.toFixed(1) + ' ' + (l + bb).toFixed(1) + ' ' + (z + s).toFixed(1) + 'V' + a.toFixed(1) + 'Z';
+      h += '<path d="' + pfad + '" ' + (x.art === 2 ? 'fill="#e3f0f0" stroke="#1d6f78" stroke-width="1.5" stroke-dasharray="4 3"' : 'fill="' + (x.art ? '#0c1d30' : '#1d6f78') + '"') + '/>';
+      if (kap) h += '<path d="M' + (l - 3).toFixed(1) + ' ' + (z + 20) + 'L' + (l + bb + 3).toFixed(1) + ' ' + (z + 12) + '" stroke="#fff" stroke-width="4"/>';
+      var ty = auf ? z - 6 : z + 13, hat = x.p != null;
+      h += '<text x="' + m.toFixed(1) + '" y="' + (auf && hat ? ty - 13 : ty).toFixed(1) + '" text-anchor="middle" font-size="' + (klein + 0.5) + '" font-weight="650" fill="#10243a">' + r.fmt(x.v) + '</text>';
+      if (hat) h += '<text x="' + m.toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="middle" font-size="' + klein + '" fill="#52657a">' + proz(x.p) + '</text>';
+    } else h += '<text x="' + m.toFixed(1) + '" y="' + (y(0) - 8).toFixed(1) + '" text-anchor="middle" font-size="' + klein + '" fill="#52657a">' + (x.verlust ? 'Verlust' : '–') + '</text>';
+    h += '<text x="' + m.toFixed(1) + '" y="' + (H - 7) + '" text-anchor="middle" font-size="12" ' + (x.art === 1 ? 'font-weight="650" fill="#10243a"' : 'fill="#52657a"') + '>' + esc(sp < 50 && x.x === '12 Mon.' ? '12 M.' : x.x) + '</text>';
+    h += '<rect class="ziel" data-i="' + i + '" x="' + (L + sp * i).toFixed(1) + '" y="0" width="' + sp.toFixed(1) + '" height="' + H + '" fill="transparent"/>';
+  });
+  return h + '</svg>';
+}
+var KARTEN = [['g', 'Gewinn', '', [['je', 'je Aktie'], ['ges', 'gesamt']]], ['k', 'KGV', 'Kurs-Gewinn-Verhältnis', [['ende', 'Jahresende'], ['mittel', 'Ø Jahr']]],
+  ['u', 'Umsatz', '', [['je', 'je Aktie'], ['ges', 'gesamt']]], ['s', 'KUV', 'Kurs-Umsatz-Verhältnis', [['ende', 'Jahresende'], ['mittel', 'Ø Jahr']]]];
+var BREITE = 0;
+function zeichnen() {
+  var d = DATEN && DATEN[AKT]; if (!d) return;
+  var r = reihen(d), fokus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.bw : null;
+  $('bw-karten').innerHTML = KARTEN.map(function (k) {
+    return '<div class="karte"><div class="oben"><h3>' + k[1] + (k[2] ? ' <small>' + k[2] + '</small>' : '') + '</h3><span class="um" role="group" aria-label="' + k[1] + ' anzeigen">' + k[3].map(function (o) {
+      return '<button data-bw="' + k[0] + ':' + o[0] + '" class="' + (WAHL[k[0]] === o[0] ? 'an' : '') + '" aria-pressed="' + (WAHL[k[0]] === o[0]) + '">' + o[1] + '</button>'; }).join('') +
+      '</span></div><p class="grau">' + esc(r[k[0]].einheit) + '</p><div class="bild" data-k="' + k[0] + '"></div><p class="grau lage">' + esc(lage(r[k[0]]) || r[k[0]].ohne || '') + '</p></div>'; }).join('');
+  BREITE = $('bw').clientWidth; $('bw-schieben').style.display = 'none';
+  $('bw-karten').querySelectorAll('.bild').forEach(function (b) {
+    var x = r[b.dataset.k], name = KARTEN.filter(function (k) { return k[0] === b.dataset.k; })[0][1];
+    b.innerHTML = '<div class="rollen">' + svg(x, Math.max(260, b.clientWidth, 48 + x.p.length * 37), name) + '</div><div class="tip"></div>';
+    var rollen = b.querySelector('.rollen'); rollen.scrollLeft = rollen.scrollWidth; if (rollen.scrollWidth > rollen.clientWidth + 2) $('bw-schieben').style.display = '';
+    var tip = b.querySelector('.tip');
+    b.querySelectorAll('.ziel').forEach(function (z) {
+      z.onpointerenter = z.onclick = function () {
+        var q = x.p[+z.dataset.i]; tip.innerHTML = '<b>' + esc(q.tip[0]) + '</b>' + (q.p != null ? ' (' + proz(q.p) + ')' : '') + q.tip.slice(1).map(function (s) { return '<br>' + esc(s); }).join('');
+        tip.style.display = 'block'; var m = +z.getAttribute('x') + z.getAttribute('width') / 2 - rollen.scrollLeft;
+        tip.style.left = Math.max(0, Math.min(b.clientWidth - tip.offsetWidth, m - tip.offsetWidth / 2)) + 'px'; tip.style.top = '-30px';
+      };
+    });
+    b.onpointerleave = function () { tip.style.display = 'none'; };
+  });
+  // Tabelle
+  var sp = r.g.p.concat(r.k.p, r.u.p, r.s.p).reduce(function (a, x) { var n = x.x === '12 Mon.' ? 'Heute' : x.x; if (a.indexOf(n) < 0) a.push(n); return a; }, []);
+  var rang = function (n) { return n === 'Heute' ? 5000 : n.charAt(0) === 'E' ? 6000 + +n.slice(2) : +n; }; sp.sort(function (a, b) { return rang(a) - rang(b); });
+  $('bw-tabelle').innerHTML = '<tr><th></th>' + sp.map(function (n) { return '<th>' + esc(n === 'Heute' ? 'Heute / 12 Mon.' : n) + '</th>'; }).join('') + '</tr>' + KARTEN.map(function (k) {
+    var x = r[k[0]]; return '<tr><td>' + k[1] + (x.verh ? '' : ' (' + esc(x.einheit) + ')') + '</td>' + sp.map(function (n) { var q = x.p.filter(function (o) { return (o.x === '12 Mon.' ? 'Heute' : o.x) === n; })[0]; return '<td>' + (q ? q.verlust ? 'Verlust' : x.fmt(q.v) : '–') + '</td>'; }).join('') + '</tr>'; }).join('');
+  var qu = {}; d.y.forEach(function (z) { qu[z[0]] = z[8] ? 'SEC' : 'Yahoo'; });
+  if (d.y.some(function (z) { return z[8]; })) $('bw-tabelle').innerHTML += '<tr><td>Quelle</td>' + sp.map(function (n) { return '<td>' + (qu[n] || (n.charAt(0) === 'E' || n === 'Heute' ? 'Yahoo' : '–')) + '</td>'; }).join('') + '</tr>';
+  $('bw-jahre').innerHTML = d.y.length > 10 ? '<span class="um" role="group" aria-label="Zeitraum">' + [['10', '10 Jahre'], ['alle', 'Alle ' + d.y.length + ' Jahre']].map(function (o) { return '<button data-bw="j:' + o[0] + '" class="' + (WAHL.j === o[0] ? 'an' : '') + '" aria-pressed="' + (WAHL.j === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</span>' : '';
+  $('bw').querySelectorAll('[data-bw]').forEach(function (b) { b.onclick = function () { var a = b.dataset.bw.split(':'); WAHL[a[0]] = a[1]; merk('bw_wahl', WAHL); zeichnen(); }; if (b.dataset.bw === fokus) b.focus(); });
+  $('bw-titel').textContent = d.n + ' (' + AKT + ')';
+  var vonSec = d.y.filter(function (z) { return z[8]; });
+  $('bw-info').textContent = 'Beträge in ' + d.c + ', der Währung der Bilanz. ' + (d.k != null ? 'Kurs vom ' + d.kd + (d.k ? ': ' + f(d.k) + ' ' + d.c : '') + '. ' : '') + (vonSec.length ? 'Geschäftsjahre ' + (vonSec.length > 1 ? vonSec[0][0] + ' bis ' : '') + vonSec[vonSec.length - 1][0] + ' aus den Jahresberichten an die US-Börsenaufsicht SEC, alles Weitere von Yahoo Finance' : 'Zahlen von Yahoo Finance') + ', abgerufen am ' + tag(d.d) + '.';
+  var h = [vonSec.length ? 'Fehlende Jahre und Werte bleiben leer und werden nicht geschätzt.' : 'Yahoo liefert nur die letzten vier Geschäftsjahre; ältere Jahre gibt es für US-Firmen aus den SEC-Berichten. Fehlende Jahre werden nicht geschätzt.', 'Die Gewinne der Geschäftsjahre sind wie berichtet, die Schätzungen um Sondereffekte bereinigt. Die Prozentzahl an einer Gewinn- oder Umsatzschätzung vergleicht deshalb mit dem Vorjahreswert der Analysten.', 'Prozentzahlen fehlen, wenn einer der beiden Werte ein Verlust ist oder nicht vorliegt.'];
+  if (KARTEN.some(function (k) { return r[k[0]].verh && r[k[0]].p.some(function (x, i, a) { var w = a.map(function (q) { return q.v; }).filter(function (v) { return v != null; }).sort(function (m, n) { return m - n; }); return w.length > 3 && x.v > w[Math.floor(w.length / 2)] * 4; }); })) h.unshift('Balken mit weißem Strich sind abgeschnitten, ihr Wert steht darüber.');
+  if (!d.p) h.unshift('Die Aktienzahl der Bilanz passt nicht zur gehandelten Aktie (zum Beispiel bei Hinterlegungsscheinen). Werte je Aktie, KGV und KUV werden deshalb nicht gezeigt.');
+  if (d.b) h.unshift('Bei Banken und Versicherern ist der Umsatz je nach Quelle anders abgegrenzt. Heutiger Umsatz und Umsatzschätzung werden deshalb nicht gezeigt.');
+  $('bw-hinweise').textContent = h.join(' ') + ' Keine Anlageberatung.';
+}
+function laden() {
+  if (!LADEN) LADEN = fetch('bewertung.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) { DATEN = j; })
+    .catch(function (e) { LADEN = null; throw e; });
+  return LADEN;
+}
+function chips() {
+  var zl = (merk('bw_zuletzt') || []).filter(function (t) { return NACH[t]; });
+  $('bw-chips').innerHTML = zl.map(function (t) { return '<button class="klein" data-t="' + esc(t) + '">' + esc(NACH[t]) + '</button>'; }).join('');
+  $('bw-chips').querySelectorAll('button').forEach(function (b) { b.onclick = function () { oeffnen(b.dataset.t); }; });
+}
+function oeffnen(t) {
+  if (!NACH[t]) { $('bw-meldung').textContent = 'Für ' + ((window.RADAR_NAMEN || {})[t] || t) + ' liegen keine Geschäftszahlen vor.'; $('bw-inhalt').style.display = 'none'; AKT = null; return; }
+  AKT = t; $('bw-suche').value = NACH[t] + ' (' + t + ')'; $('bw-meldung').textContent = DATEN ? '' : 'Lade Zahlen …';
+  merk('bw_zuletzt', [t].concat((merk('bw_zuletzt') || []).filter(function (x) { return x !== t; })).slice(0, 8)); chips();
+  laden().then(function () { if (AKT !== t) return; $('bw-meldung').textContent = ''; $('bw-inhalt').style.display = ''; zeichnen(); })
+    .catch(function (e) { $('bw-meldung').textContent = 'Die Zahlen konnten nicht geladen werden (' + e.message + '). Bitte Seite neu laden.'; });
+}
+window.bewertungOeffnen = function (t) { if (window.radarTab) radarTab('bewertung'); oeffnen(t); };
+window.bewertungHat = function (t) { return !!NACH[t]; };
+$('bw-liste').innerHTML = LISTE.map(function (z) { return '<option value="' + esc(z[1] + ' (' + z[0] + ')') + '">'; }).join('');
+$('bw-suche').onfocus = function () { this.select(); };
+$('bw-suche').onchange = function () {
+  var v = this.value.trim(); if (!v) return;
+  var m = /\(([^()]+)\)\s*$/.exec(v), t = m ? m[1] : v.toUpperCase(), q = v.toLowerCase();
+  if (NACH[t]) { oeffnen(t); return; }
+  var z = LISTE.filter(function (x) { return window.radarIsinPasst && radarIsinPasst(v, x[0]); })[0] || LISTE.filter(function (x) { return x[1].toLowerCase().indexOf(q) === 0; })[0] || LISTE.filter(function (x) { return x[1].toLowerCase().indexOf(q) >= 0; })[0];
+  if (z) oeffnen(z[0]); else oeffnen(v);
+};
+var BEREIT = false;
+window.bewertungZeigen = function () {
+  if (!BEREIT) {
+    BEREIT = true; var w = merk('bw_wahl'); if (w) Object.keys(WAHL).forEach(function (k) { if (k === 'j' ? w[k] === 'alle' || w[k] === '10' : KARTEN.some(function (c) { return c[0] === k && c[3].some(function (o) { return o[0] === w[k]; }); })) WAHL[k] = w[k]; });
+    chips(); if (!LISTE.length) $('bw-meldung').textContent = 'Zurzeit liegen keine Geschäftszahlen vor.';
+    else if (!AKT) { var zl = (merk('bw_zuletzt') || []).filter(function (t) { return NACH[t]; }); oeffnen(zl[0] || (NACH['SAP.DE'] ? 'SAP.DE' : LISTE[0][0])); }
+  } else zeichnen();
+};
+window.addEventListener('resize', function () { if (AKT && $('bw').clientWidth && $('bw').clientWidth !== BREITE) zeichnen(); });
+})();
+</script>

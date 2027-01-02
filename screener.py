@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pandas as pd
 
+import bewertung
 import ranking
 
 ORDNER = Path(__file__).resolve().parent
@@ -21,7 +22,7 @@ CACHE = ORDNER / "fundamental_cache.json"
 PARAMETER = ORDNER / "screener_parameter.json"
 
 FUND_MAX_ALTER_TAGE = 7   # Fundamentaldaten höchstens so alt, sonst neu laden
-FUND_VERSION = 3         # erhöhen, wenn neue Felder dazukommen: Cache wird dann einmal neu geladen
+FUND_VERSION = 4         # erhöhen, wenn neue Felder dazukommen: Cache wird dann einmal neu geladen
 FUND_THREADS = 2          # parallele Abrufe bei Yahoo (höher = schneller, aber Sperrgefahr)
 
 # Yahoo-Feld -> (eigener Name, Faktor)
@@ -51,10 +52,24 @@ def _abruf(ticker):
                  for feld, (name, f) in FELDER.items()}
             d["Aktien_Anzahl"] = info.get("sharesOutstanding") or info.get("impliedSharesOutstanding")
             d["Sektor"] = info.get("sector") or ""
+            try:
+                h = tk.history(start=bewertung.KURSE_AB, interval="1d", auto_adjust=False)
+            except Exception:
+                h = None
             try:                                # Zusatzdaten fürs Ranking; dürfen den Screener nicht stören
-                d["_rk"] = ranking.rohdaten(tk, info)
+                d["_rk"] = ranking.rohdaten(tk, info, h)
             except Exception:
                 d["_rk"] = None
+            d["_bw"] = None                     # Geschäftsjahre für den Reiter „Bewertung“
+            for versuch_bw in (0, 1):           # zweiter Versuch nimmt auch Zahlen ohne Schätzungen
+                try:
+                    d["_bw"] = bewertung.abruf(ticker, yf.Ticker(ticker) if versuch_bw else tk, info, h, streng=not versuch_bw)
+                    if versuch_bw and d["_bw"] and not bewertung.luecke(d["_bw"], info):
+                        d.pop("_bw_fehler", None)
+                    break
+                except Exception as e:
+                    d["_bw_fehler"] = f"{type(e).__name__}: {e}"[:120]   # nächster Lauf versucht es erneut
+                    time.sleep(0 if versuch_bw else 4)
             d["_v"] = FUND_VERSION
             d["_stand"] = datetime.now().strftime("%Y-%m-%d")
             return ticker, d
@@ -79,7 +94,7 @@ def fundamentaldaten(tickers):
     except Exception:
         cache = {}
     heute = datetime.now()
-    neu = [t for t in tickers if t not in cache or cache[t].get("_fehlt") or cache[t].get("_v") != FUND_VERSION or
+    neu = [t for t in tickers if t not in cache or cache[t].get("_fehlt") or cache[t].get("_v") != FUND_VERSION or cache[t].get("_bw_fehler") or
            (heute - datetime.strptime(cache[t].get("_stand", "2000-01-01"), "%Y-%m-%d")).days > FUND_MAX_ALTER_TAGE]
     if neu:
         print(f"Fundamentaldaten: lade {len(neu)} von {len(tickers)} neu (Rest aus Cache) ...")
@@ -87,9 +102,16 @@ def fundamentaldaten(tickers):
         with ThreadPoolExecutor(FUND_THREADS) as pool:
             for t, d in pool.map(_abruf, neu):
                 if d:
+                    if d.get("_bw_fehler"):   # Abruf gescheitert: letzte bekannte Geschäftsjahre behalten
+                        alt = (cache.get(t) or {}).get("_bw")
+                        if alt and len(alt["y"]) > len((d.get("_bw") or {"y": []})["y"]):
+                            d["_bw"] = alt
                     cache[t] = d
                     ok += 1
         print(f"Fundamentaldaten: {ok} geladen, {len(neu) - ok} nicht verfügbar (alter Stand bleibt, falls vorhanden).")
+        probleme = [f"{t} ({cache[t]['_bw_fehler']})" for t in neu if (cache.get(t) or {}).get("_bw_fehler")]
+        if probleme:
+            print(f"Bewertung: {len(probleme)} Aktien ohne neue Geschäftszahlen, z. B. " + "; ".join(probleme[:5]))
         CACHE.write_text(json.dumps(cache, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     zeilen = [{"Ticker": t, **{k: v for k, v in cache[t].items() if not k.startswith("_")}}
               for t in tickers if t in cache and not cache[t].get("_fehlt")]   # Fehlende: nächster Lauf
@@ -102,6 +124,14 @@ def ranking_rohdaten():
     """Zusatzdaten fürs Ranking aus dem Cache: Ticker -> Dict."""
     try:
         return {t: d.get("_rk") for t, d in json.loads(CACHE.read_text(encoding="utf-8")).items()}
+    except Exception:
+        return {}
+
+
+def bewertung_rohdaten():
+    """Geschäftsjahre für den Reiter „Bewertung“ aus dem Cache: Ticker -> Dict."""
+    try:
+        return {t: d.get("_bw") for t, d in json.loads(CACHE.read_text(encoding="utf-8")).items()}
     except Exception:
         return {}
 

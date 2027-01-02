@@ -25,8 +25,8 @@ FINANZ = ("bank", "insurance", "capital markets", "mortgage", "financial conglom
 
 
 # ---------- Rohdaten je Aktie (wird von screener._abruf mitgecacht) ----------
-def rohdaten(tk, info):
-    """Zusatzfelder aus Yahoo-info plus Dividenden je Jahr und Renditehistorie."""
+def rohdaten(tk, info, h):
+    """Zusatzfelder aus Yahoo-info plus Dividenden je Jahr und Renditehistorie. h: Tageskurse über 11 Jahre."""
     def z(feld):
         v = info.get(feld)
         return float(v) if isinstance(v, (int, float)) and math.isfinite(v) else None
@@ -36,7 +36,7 @@ def rohdaten(tk, info):
     a, alle = z("sharesOutstanding"), z("impliedSharesOutstanding")   # mehrere Aktiengattungen: Börsenwert der ganzen Firma
     d["fa"] = round(alle / a, 4) if a and alle and 1 < alle / a < 20 else 1
     if z("trailingAnnualDividendYield") or z("dividendYield"):
-        d["hist"] = historie(tk.history(period="11y", interval="1d", auto_adjust=False))
+        d["hist"] = historie(None if h is None or h.empty else h[h.index >= h.index[-1] - pd.DateOffset(years=11)])
     return d
 
 
