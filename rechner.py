@@ -436,7 +436,7 @@ document.querySelectorAll('#radar-tabs .gruppen button').forEach(function (b) { 
   s.innerHTML = h; s.value = radarPlattform();
   s.onchange = function () {
     try { localStorage.setItem('radar_link', s.value); } catch (e) {}
-    ['screenerNeu', 'etfNeu', 'topflopNeu', 'rankingNeu'].forEach(function (f) { if (window[f]) window[f](); });
+    ['screenerNeu', 'etfNeu', 'topflopNeu', 'rankingNeu', 'depotsZeigen'].forEach(function (f) { if (window[f]) window[f](); });
   };
 })();
 window.addEventListener('DOMContentLoaded', function () {
