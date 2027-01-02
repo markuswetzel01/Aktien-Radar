@@ -11,7 +11,7 @@ from pathlib import Path
 CACHE = Path(__file__).resolve().parent / "wkn_cache.csv"
 
 # Von Hand ergänzt (ISIN -> WKN), falls ein Wert nicht auf Xetra gehandelt wird
-ERGAENZT = {"US35671D8570": "896476"}   # Freeport-McMoRan
+ERGAENZT = {"US35671D8570": "896476", "US8740391003": "909800"}   # Freeport-McMoRan, TSMC (US-Aktie)
 
 
 def normal(w):
