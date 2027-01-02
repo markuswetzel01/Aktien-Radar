@@ -33,6 +33,23 @@ POSTEN = {
     "eps": ["EarningsPerShareDiluted", "EarningsPerShareBasicAndDiluted", "IncomeLossFromContinuingOperationsPerDilutedShare"],
     "stueck": ["WeightedAverageNumberOfDilutedSharesOutstanding", "WeightedAverageNumberOfShareOutstandingBasicAndDiluted"],
 }
+POSTEN["cfo"] = ["NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"]
+POSTEN["capex"] = ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets",
+                   "PaymentsToAcquireOtherPropertyPlantAndEquipment", "PaymentsForCapitalImprovements"]
+# Schulden und flüssige Mittel meldet jede Firma anders zerlegt. Es zählt die Summe, die in mindestens zwei Jahren zu Yahoo passt.
+# Fehlt in einem älteren Jahr ein Teil der Summe, bleibt das Jahr leer.
+_KURZ = ([], ["CommercialPaper"], ["ShortTermBorrowings"])
+_MIETE = ([], ["OperatingLeaseLiability"], ["FinanceLeaseLiability"], ["OperatingLeaseLiability", "FinanceLeaseLiability"],
+          ["OperatingLeaseLiabilityCurrent", "OperatingLeaseLiabilityNoncurrent"])
+SUMMEN = {
+    "schuld": [b + k + m for b in (["LongTermDebt"], ["LongTermDebtNoncurrent", "LongTermDebtCurrent"], ["LongTermDebtNoncurrent", "DebtCurrent"],
+                                   ["LongTermDebtAndCapitalLeaseObligations", "DebtCurrent"], ["LongTermDebtNoncurrent"],
+                                   ["LongTermDebtAndCapitalLeaseObligations", "LongTermDebtAndCapitalLeaseObligationsCurrent"],
+                                   ["DebtLongtermAndShorttermCombinedAmount"]) for k in _KURZ for m in _MIETE],
+    "cash": [["CashAndCashEquivalentsAtCarryingValue"] + k for k in ([], ["ShortTermInvestments"], ["MarketableSecuritiesCurrent"],
+             ["AvailableForSaleSecuritiesDebtSecuritiesCurrent"], ["AvailableForSaleSecuritiesCurrent"])]
+            + [["CashCashEquivalentsAndShortTermInvestments"]],
+}
 _CIK, _SPERRE, _LETZTER, _PECH = {}, threading.Lock(), [0.0], [0]   # _PECH: Fehlschläge in Folge
 
 
@@ -81,6 +98,26 @@ def jahreswerte(fakten, posten, einheit, jahr, splitfaktor=None):
     return {j: v[:2] for j, v in aus.items()}
 
 
+def stichtagswerte(fakten, posten, einheit, jahr, enden):
+    """Bestandswerte zum Ende des Geschäftsjahres: Jahr -> (Wert, Ende). enden: Jahr -> ISO-Datum."""
+    aus = {}
+    for e in ((fakten.get(posten) or {}).get("units") or {}).get(einheit, []):
+        if not (e.get("form") or "").startswith(FORMULARE) or e.get("start"):
+            continue
+        j = jahr(pd.Timestamp(e["end"]))
+        if j not in enden or abs((pd.Timestamp(enden[j]) - pd.Timestamp(e["end"])).days) > 10:
+            continue
+        if j not in aus or e["filed"] > aus[j][2]:
+            aus[j] = (float(e["val"]), e["end"], e["filed"])
+    return {j: v[:2] for j, v in aus.items()}
+
+
+def summen(teile):
+    """Summe je Jahr, nur für Jahre, in denen alle Teile gemeldet sind."""
+    gemeinsam = set.intersection(*(set(t) for t in teile)) if teile else set()
+    return {j: (sum(t[j][0] for t in teile), teile[0][j][1]) for j in gemeinsam}
+
+
 def kette(basis, reihen, klein=0.0):
     """basis: Jahr -> Wert. Ergänzt fehlende Jahre aus reihen, sofern der nächstliegende gemeinsame Jahreswert passt."""
     werte, neu = dict(basis), {}
@@ -102,8 +139,9 @@ def kette(basis, reihen, klein=0.0):
     return neu
 
 
-def jahre(ticker, waehrung, basis, jahr, splits):
-    """basis: {"umsatz": {Jahr: Wert}, "gewinn": ..., "eps": ..., "stueck": ...} aus Yahoo.
+def jahre(ticker, waehrung, basis, jahr, splits, stichtage=None):
+    """basis: {"umsatz": {Jahr: Wert}, "gewinn": ..., "eps": ..., "stueck": ..., "cfo", "capex", "schuld", "cash"} aus Yahoo.
+    stichtage: Jahr -> ISO-Datum der Yahoo-Jahre, für die Bestandswerte.
     Liefert Jahr -> {"ende": ISO-Datum, Posten: Wert}, nur Jahre vor dem ältesten Yahoo-Jahr, und das Verhältnis
     Gewinn je Aktie Yahoo/SEC im jüngsten gemeinsamen Jahr (None, wenn keines da ist)."""
     nummer = cik(ticker)
@@ -124,14 +162,30 @@ def jahre(ticker, waehrung, basis, jahr, splits):
     def seit(filed):
         return float(splits[splits.index > pd.Timestamp(filed)].prod()) if splits is not None and len(splits) else 1.0
     art = {"umsatz": (waehrung, None, 0), "gewinn": (waehrung, None, 0), "stueck": ("shares", seit, 0),
-           "eps": (f"{waehrung}/shares", lambda d: 1 / seit(d), 0.011)}
+           "eps": (f"{waehrung}/shares", lambda d: 1 / seit(d), 0.011), "cfo": (waehrung, None, 0), "capex": (waehrung, None, 0)}
     aus, verhaeltnis, erstes = {}, None, min(j for w in basis.values() for j in w)
     for name, (einheit, faktor, klein) in art.items():
         reihen = [jahreswerte(fakten, p, einheit, jahr, faktor) for p in POSTEN[name]]
         if name == "eps":
             gemeinsam = [j for j in reihen[0] if basis[name].get(j) and reihen[0][j][0]]
             verhaeltnis = basis[name][max(gemeinsam)] / reihen[0][max(gemeinsam)][0] if gemeinsam else None
-        for j, (wert, ende) in kette(basis[name], reihen, klein).items():
+        for j, (wert, ende) in kette(basis.get(name) or {}, reihen, klein).items():
             if j < erstes:
                 aus.setdefault(j, {"ende": ende})[name] = wert
+    enden = {**(stichtage or {}), **{j: w["ende"] for j, w in aus.items()}}
+    for name, moeglich in SUMMEN.items():
+        b, einzeln = basis.get(name) or {}, {}
+        if len(b) < 2:
+            continue
+        for p in {p for m in moeglich for p in m}:
+            einzeln[p] = stichtagswerte(fakten, p, waehrung, jahr, enden)
+        bester = {}
+        for m in moeglich:
+            r = summen([einzeln[p] for p in m])
+            gemeinsam = [j for j in r if j in b]
+            if len(gemeinsam) >= 2 and all(_passt(r[j][0], b[j]) for j in gemeinsam) and len(r) > len(bester):
+                bester = r
+        for j, (wert, _) in bester.items():
+            if j in aus:
+                aus[j][name] = wert
     return {j: w for j, w in aus.items() if "umsatz" in w or "eps" in w}, verhaeltnis

@@ -22,7 +22,7 @@ CACHE = ORDNER / "fundamental_cache.json"
 PARAMETER = ORDNER / "screener_parameter.json"
 
 FUND_MAX_ALTER_TAGE = 7   # Fundamentaldaten höchstens so alt, sonst neu laden
-FUND_VERSION = 4         # erhöhen, wenn neue Felder dazukommen: Cache wird dann einmal neu geladen
+FUND_VERSION = 5         # erhöhen, wenn neue Felder dazukommen: Cache wird dann einmal neu geladen
 FUND_THREADS = 2          # parallele Abrufe bei Yahoo (höher = schneller, aber Sperrgefahr)
 
 # Yahoo-Feld -> (eigener Name, Faktor)
@@ -108,6 +108,10 @@ def fundamentaldaten(tickers):
                             d["_bw"] = alt
                     cache[t] = d
                     ok += 1
+                    if ok % 100 == 0:         # Zwischenstand: ein abgebrochener Lauf beginnt nicht von vorn
+                        CACHE.write_text(json.dumps(cache, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+                    if ok % 100 == 0:         # Zwischenstand: ein abgebrochener Lauf beginnt nicht von vorn
+                        CACHE.write_text(json.dumps(cache, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         print(f"Fundamentaldaten: {ok} geladen, {len(neu) - ok} nicht verfügbar (alter Stand bleibt, falls vorhanden).")
         probleme = [f"{t} ({cache[t]['_bw_fehler']})" for t in neu if (cache.get(t) or {}).get("_bw_fehler")]
         if probleme:
