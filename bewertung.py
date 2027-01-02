@@ -117,19 +117,43 @@ def _zeile(ende, eps, gewinn, umsatz, stueck, kurse):
             _g(None if umsatz is None else umsatz / 1e6), _g(umsatz / stueck if umsatz and stueck else None), _g(k_ende), _g(k_schnitt)]
 
 
-def aeltere(ticker, waehrung, bilanz, liste, kurse, splits, faktor):
+def dividenden(h, abspaltungen, von, nach, zeilen, heute=None):
+    """Dividende je Aktie nach Geschäftsjahr (Ex-Tag) in Bilanzwährung: ({Jahr: Summe}, Summe der letzten 12 Monate)."""
+    if h is None or h.empty or "Dividends" not in h:
+        return {}, None
+    alle = umrechnen(ohne_abspaltungen(_ohne_zone(h["Dividends"]), abspaltungen), von, nach)
+    heute, aus = pd.Timestamp(heute or datetime.now().date()), {}
+    for z in zeilen:
+        ende = pd.Timestamp(z[1])
+        beginn = ende - pd.DateOffset(years=1)
+        if alle.index[0] <= beginn + pd.Timedelta(days=10) and alle.index[-1] >= ende - pd.Timedelta(days=10):
+            aus[z[0]] = float(alle[(alle.index > beginn) & (alle.index <= ende)].sum())
+    letzte = float(alle[alle.index > heute - pd.Timedelta(days=360)].sum())
+    werte = [w for _, w in sorted(aus.items())] + [letzte]
+    # Sprung um mehr als Faktor 20: Einheitenfehler bei Yahoo (Pence/Pfund), nicht verwenden
+    if any(a > 0 and b > 0 and not 1 / 20 < b / a < 20 for a, b in zip(werte, werte[1:])):
+        return {}, None
+    return aus, letzte
+
+
+def _reihe(tabelle, *namen):
+    """Erste vorhandene Zeile als {Geschäftsjahr: Wert}."""
+    for n in namen:
+        if tabelle is not None and n in tabelle.index and tabelle.loc[n].notna().any():
+            return {_jahr(s): float(v) for s, v in tabelle.loc[n].dropna().items()}
+    return {}
+
+
+def aeltere(ticker, waehrung, bilanz, liste, kurse, splits, faktor, mehr):
     """Zeilen wie jahre() für die Jahre vor Yahoo, mit „sec“ als neuntem Feld, und das Verhältnis aus sec.jahre()."""
     def reihe(*namen):
-        for n in namen:
-            if n in bilanz.index and bilanz.loc[n].notna().any():
-                return {_jahr(s): float(v) for s, v in bilanz.loc[n].dropna().items()}
-        return {}
+        return _reihe(bilanz, *namen)
     basis = {"umsatz": {z[0]: z[4] * 1e6 for z in liste if z[4] is not None}, "gewinn": {z[0]: z[3] * 1e6 for z in liste if z[3] is not None},
              "eps": {z[0]: z[2] for z in liste if z[2] is not None},
-             "stueck": {j: v * faktor for j, v in reihe("Diluted Average Shares").items()}}
+             "stueck": {j: v * faktor for j, v in reihe("Diluted Average Shares").items()}, **{k: mehr[k] for k in ("cfo", "capex", "schuld", "cash")}}
     aus = []
-    gefunden, verhaeltnis = sec.jahre(ticker, waehrung, basis, _jahr, splits)
-    for _, w in sorted(gefunden.items()):
+    gefunden, verhaeltnis = sec.jahre(ticker, waehrung, basis, _jahr, splits, {z[0]: z[1] for z in liste})
+    for j, w in sorted(gefunden.items()):
         eps, gewinn, stueck = w.get("eps"), w.get("gewinn"), w.get("stueck")
         if stueck and eps and gewinn and not 0.4 < gewinn / stueck / eps < 2.5:
             stueck = None                           # Einheitenfehler im Bericht (z. B. Stückzahl in Tausend)
@@ -138,6 +162,11 @@ def aeltere(ticker, waehrung, bilanz, liste, kurse, splits, faktor):
         if eps is None and gewinn is not None and stueck:
             eps = gewinn / stueck
         aus.append(_zeile(pd.Timestamp(w["ende"]), eps, gewinn, w.get("umsatz"), stueck, kurse) + ["sec"])
+        for k in ("cfo", "capex", "schuld", "cash"):
+            if w.get(k) is not None:
+                mehr[k][j] = w[k]
+        if stueck:
+            mehr["stueck"][j] = stueck
     return aus, verhaeltnis
 
 
@@ -222,10 +251,17 @@ def abruf(ticker, tk, info, h, streng=False):
     # Stückzahl der Bilanz passt nicht zur gehandelten Aktie (z. B. Hinterlegungsscheine): keine Werte je Aktie
     verhaeltnis = stueck / (b_stueck * f) if stueck and b_stueck else None
     passt = verhaeltnis is None or 0.6 < verhaeltnis < 1.67
-    sec_fehlt = False
+    sec_fehlt, finanz = False, info.get("sector") == FINANZ
+    # weitere Kennzahlen; bei Banken und Versicherern sagen Cashflow und Schulden etwas anderes aus
+    fluss, bestand = (None, None) if finanz else (tk.cashflow, tk.balance_sheet)
+    if streng and not finanz and (fluss is None or fluss.empty or bestand is None or bestand.empty):
+        raise ValueError("Cashflow oder Bilanz fehlt")
+    mehr = {"cfo": _reihe(fluss, "Operating Cash Flow"), "capex": {j: abs(v) for j, v in _reihe(fluss, "Capital Expenditure").items()},
+            "schuld": _reihe(bestand, "Total Debt"), "cash": _reihe(bestand, "Cash Cash Equivalents And Short Term Investments", "Cash And Cash Equivalents"),
+            "stueck": {j: v * f for j, v in _reihe(bilanz, "Diluted Average Shares").items()}}
     if "." not in ticker:                           # US-Börse
         try:
-            alt, verhaeltnis = aeltere(ticker, fw, bilanz, liste, kurse, splits, f)
+            alt, verhaeltnis = aeltere(ticker, fw, bilanz, liste, kurse, splits, f, mehr)
         except Exception:
             if streng:
                 raise
@@ -236,7 +272,10 @@ def abruf(ticker, tk, info, h, streng=False):
         if neu and verhaeltnis and not 0.8 < verhaeltnis < 1.25:
             for z in liste:
                 z[6] = z[7] = None
-    finanz = info.get("sector") == FINANZ
+    try:
+        div, div_heute = dividenden(h, abspaltungen, hw, fw, liste)
+    except ValueError:                              # kein Devisenkurs
+        div, div_heute = {}, None
     gewinn, umsatz = _z(info.get("netIncomeToCommon")), _z(info.get("totalRevenue"))
     eps = _z(info.get("trailingEps"))               # steht in der Handelswährung
     if KLEIN.get(hw, (hw,))[0] != fw:
@@ -244,6 +283,8 @@ def abruf(ticker, tk, info, h, streng=False):
     if finanz:
         umsatz = None
     e, u = _schaetzung(tk, "earnings_estimate", "yearAgoEps"), _schaetzung(tk, "revenue_estimate", "yearAgoRevenue")
+    def mio(v):
+        return None if v is None else _g(v / 1e6)
     naechstes = _z(info.get("nextFiscalYearEnd"))
     sch = []
     if naechstes:
@@ -263,7 +304,11 @@ def abruf(ticker, tk, info, h, streng=False):
     d = {"c": fw, "y": liste, "t": [_g(eps), _g(gewinn / 1e6 if gewinn is not None else None),
                                        _g(umsatz / 1e6 if umsatz else None), _g(umsatz / stueck if umsatz and stueck else None)],
             "s": sch, "a": _g(stueck / 1e6) if stueck else None, "p": int(passt), "b": int(finanz),
-            "d": datetime.now().strftime("%Y-%m-%d")}
+            "d": datetime.now().strftime("%Y-%m-%d"),
+            # je Geschäftsjahr wie „y“: freier Cashflow, Schulden, flüssige Mittel (Mio.), Dividende je Aktie, Aktien (Mio.)
+            "m": [[mio(mehr["cfo"][j] - mehr["capex"][j]) if j in mehr["cfo"] and j in mehr["capex"] else None, mio(mehr["schuld"].get(j)),
+                   mio(mehr["cash"].get(j)), _g(div.get(j)), mio(mehr["stueck"].get(j)) if passt else None] for j in (z[0] for z in liste)],
+            "mt": [None if finanz else mio(_z(info.get("totalDebt"))), None if finanz else mio(_z(info.get("totalCash"))), _g(div_heute)]}
     if sec_fehlt:
         d["sf"] = 1
     if streng and luecke(d, info):

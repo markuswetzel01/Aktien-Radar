@@ -68,7 +68,7 @@ Kursdaten je Wert liegen nach dem Lauf in `ca/` (nur auf der Seite, nicht im Rep
 Reiter „Bewertung“ (`bewertung.py`, Seite in `bewertung_teil.html`): Gewinn, KGV, Umsatz und KUV je Geschäftsjahr mit Veränderung zum Vorjahr,
 heutigem Stand und Schätzungen für zwei Jahre. Aufruf über die Suche oder „+“ → „Historische Bewertung“ in den Screenern.
 Yahoo liefert die letzten vier Geschäftsjahre, `sec.py` ergänzt bei US-Firmen ältere Jahre (ab etwa 2008) aus den Jahresberichten an die SEC,
-sofern sie in gemeinsamen Jahren zu Yahoo passen. Fehlende Jahre bleiben leer. Neue US-Firmen außerhalb des S&P 500 in `sec_cik.csv` eintragen. Beträge in der Bilanzwährung,
+sofern sie in gemeinsamen Jahren zu Yahoo passen. Fehlende Jahre bleiben leer. Neue US-Firmen außerhalb des S&P 500 in `sec_cik.csv` eintragen. Dazu freier Cashflow, Schulden (gesamt und netto), Dividende und Aktienzahl; Cashflow und Schulden nicht bei Banken und Versicherern. Beträge in der Bilanzwährung,
 Kurse mit dem Devisenkurs des jeweiligen Tages umgerechnet. Die Zahlen liegen im Fundamentaldaten-Cache und nach dem Lauf in `bewertung.json` (nur auf der Seite).
 
 ## Rechner

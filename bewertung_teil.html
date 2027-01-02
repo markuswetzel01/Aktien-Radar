@@ -41,7 +41,7 @@ body #bw .um button.an{background:#1d6f78!important;color:#fff!important}
 <script>
 (function () {
 var LISTE = __LISTE__, DATEN = null, LADEN = null, AKT = null, NACH = {};
-var WAHL = { g: 'je', k: 'ende', u: 'je', s: 'ende', j: '10' };
+var WAHL = { g: 'je', k: 'ende', u: 'je', s: 'ende', f: 'ges', c: 'ges', d: 'je', j: '10' };
 LISTE.forEach(function (z) { NACH[z[0]] = z[1]; });
 function $(id) { return document.getElementById(id); }
 function esc(s) { var d = document.createElement('span'); d.textContent = s == null ? '' : s; return d.innerHTML.replace(/"/g, '&quot;'); }
@@ -60,6 +60,7 @@ function teil(k, w) { return k != null && w != null && w > 0 ? k / w : null; }
 
 // Punkte einer Karte: {x, v: Wert, p: Änderung %, art: 0 Jahr, 1 heute, 2 Schätzung, tip: [Zeilen], verlust}
 function reihen(d) {
+  d.y.forEach(function (z, i) { z.m = (d.m || [])[i] || []; });   // m: freier Cashflow, Schulden, flüssige Mittel, Dividende je Aktie, Aktien in Mio.
   var c = d.c, alle = {}, y = WAHL.j === '10' ? d.y.slice(-10) : d.y.slice(), voll = [];
   y.forEach(function (z, i) { if (i) for (var j = y[i - 1][0] + 1; j < z[0]; j++) voll.push([j]); voll.push(z); });   // Lücken sichtbar lassen
   var mio = Math.max.apply(null, y.map(function (z) { return Math.abs(z[4] || z[3] || 0); })), teiler = mio >= 1000 ? 1000 : 1, einh = (teiler === 1000 ? 'Mrd. ' : 'Mio. ') + c;
@@ -96,6 +97,20 @@ function reihen(d) {
   alle.s = { einheit: 'Kurs ÷ Umsatz je Aktie', fmt: fs, verh: 1, p: bau(function (z) { return je ? teil(WAHL.s === 'ende' ? z[6] : z[7], z[5]) : null; },
       kurs != null && t[3] != null && { v: teil(kurs, t[3]), tip: [fs(teil(kurs, t[3])), heuteTip] },
       d.s.map(function (s) { var v = teil(kurs, usJe(s)); return { j: s[0], v: v, tip: [fs(v), 'heutiger Kurs, geschätzter Umsatz'] }; }), 'Heute', 0, kt(WAHL.s === 'ende', fs)) };
+  // weitere Kennzahlen
+  function ab(a, b) { return a != null && b != null ? a - b : null; }
+  function durch(a, b) { return a != null && b ? a / b : null; }
+  function jz(eh, zusatz) { return function (z, v) { return [f(v) + ' ' + eh, zusatz || 'Geschäftsjahr bis ' + tag(z[1])]; }; }
+  var mt = d.mt || [], bank = 'Bei Banken und Versicherern nicht aussagekräftig.', jeF = WAHL.f === 'je', netto = WAHL.c === 'netto', sh = gross(netto ? ab(mt[0], mt[1]) : mt[0]);
+  alle.f = { einheit: jeF ? c + ' je Aktie' : einh, fmt: f, ohne: d.b ? bank : 'Geldzufluss aus dem Geschäft minus Investitionen.',
+    p: bau(function (z) { return jeF ? durch(z.m[0], z.m[4]) : gross(z.m[0]); }, null, [], '', 0, jz(jeF ? c : einh)) };
+  alle.c = { einheit: einh, fmt: f, ohne: d.b ? bank : netto ? 'Schulden minus flüssige Mittel. Unter null hat die Firma mehr Geld als Schulden.' : 'Finanzschulden, je nach Firma mit Mietverpflichtungen.',
+    p: bau(function (z) { return gross(netto ? ab(z.m[1], z.m[2]) : z.m[1]); }, sh != null && { v: sh, tip: [f(sh) + ' ' + einh, 'letzter Quartalsbericht'] }, [], 'Heute', 0, jz(einh)) };
+  var dk = d.k && mt[2] != null ? mt[2] / d.k * 100 : null, keine = mt[2] === 0 && d.y.every(function (z) { return !z.m[3]; });
+  alle.d = keine ? { einheit: c + ' je Aktie', fmt: f, ohne: 'In diesen Jahren wurde keine Dividende gezahlt.', p: [], leer: '–' } : WAHL.d === 'je'
+    ? { einheit: c + ' je Aktie', fmt: f, ohne: 'Nach dem Ex-Tag zugeordnet, einschließlich Sonderdividenden.', p: bau(function (z) { return z.m[3]; }, mt[2] != null && { v: mt[2], tip: [f(mt[2]) + ' ' + c, 'letzte 12 Monate'] }, [], '12 Mon.', 0, jz(c)) }
+    : { einheit: 'Dividende in % des Kurses', fmt: f, ohne: 'Jahre: Kurs zum Ende des Geschäftsjahres.', p: bau(function (z) { var v = durch(z.m[3], z[6]); return v == null ? null : v * 100; }, dk != null && { v: dk, tip: [f(dk) + ' %', heuteTip] }, [], 'Heute', 0, jz('%')) };
+  alle.a = { einheit: 'Mio. Aktien', fmt: f, ohne: 'Um Aktiensplits bereinigt. Sinkt die Zahl, hat die Firma eigene Aktien zurückgekauft.', p: bau(function (z) { return z.m[4]; }, je && d.a != null && { v: d.a, tip: [f(d.a) + ' Mio.', 'derzeit ausgegeben'] }, [], 'Heute', 0, jz('Mio.', 'Durchschnitt des Geschäftsjahres, verwässert')) };
   return alle;
 }
 function lage(r) {   // heutiger Wert gegen den Median der Geschäftsjahre
@@ -108,7 +123,7 @@ function lage(r) {   // heutiger Wert gegen den Median der Geschäftsjahre
 function schritt(s) { var e = Math.pow(10, Math.floor(Math.log10(s))), m = s / e; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * e; }
 function svg(r, breite, name) {
   var H = 250, L = 44, R = 4, O = 34, U = 24, p = r.p, w = p.map(function (x) { return x.v; }).filter(function (v) { return v != null; });
-  if (!w.length) return '<p class="grau" style="padding:40px 0;text-align:center">Keine Angaben vorhanden.</p>';
+  if (!w.length) return '<p class="grau" style="padding:40px 0;text-align:center">' + (r.leer || 'Keine Angaben vorhanden.') + '</p>';
   var sort = w.slice().sort(function (a, b) { return a - b; }), grenze = r.verh && w.length > 3 ? sort[Math.floor(sort.length / 2)] * 4 : Infinity;   // Ausreißer abschneiden, sonst sind die übrigen Balken nicht lesbar
   var sicht = w.map(function (v) { return Math.min(v, grenze); });
   var hi = Math.max(0, Math.max.apply(null, sicht)), lo = Math.min(0, Math.min.apply(null, w)), st = schritt((hi - lo) / 4 || 1);
@@ -136,15 +151,17 @@ function svg(r, breite, name) {
   return h + '</svg>';
 }
 var KARTEN = [['g', 'Gewinn', '', [['je', 'je Aktie'], ['ges', 'gesamt']]], ['k', 'KGV', 'Kurs-Gewinn-Verhältnis', [['ende', 'Jahresende'], ['mittel', 'Ø Jahr']]],
-  ['u', 'Umsatz', '', [['je', 'je Aktie'], ['ges', 'gesamt']]], ['s', 'KUV', 'Kurs-Umsatz-Verhältnis', [['ende', 'Jahresende'], ['mittel', 'Ø Jahr']]]];
+  ['u', 'Umsatz', '', [['je', 'je Aktie'], ['ges', 'gesamt']]], ['s', 'KUV', 'Kurs-Umsatz-Verhältnis', [['ende', 'Jahresende'], ['mittel', 'Ø Jahr']]],
+  ['f', 'Freier Cashflow', '', [['ges', 'gesamt'], ['je', 'je Aktie']]], ['c', 'Schulden', '', [['ges', 'gesamt'], ['netto', 'netto']]],
+  ['d', 'Dividende', '', [['je', 'je Aktie'], ['rendite', 'Rendite']]], ['a', 'Aktienzahl', '', []]];
 var BREITE = 0;
 function zeichnen() {
   var d = DATEN && DATEN[AKT]; if (!d) return;
   var r = reihen(d), fokus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.bw : null;
   $('bw-karten').innerHTML = KARTEN.map(function (k) {
-    return '<div class="karte"><div class="oben"><h3>' + k[1] + (k[2] ? ' <small>' + k[2] + '</small>' : '') + '</h3><span class="um" role="group" aria-label="' + k[1] + ' anzeigen">' + k[3].map(function (o) {
-      return '<button data-bw="' + k[0] + ':' + o[0] + '" class="' + (WAHL[k[0]] === o[0] ? 'an' : '') + '" aria-pressed="' + (WAHL[k[0]] === o[0]) + '">' + o[1] + '</button>'; }).join('') +
-      '</span></div><p class="grau">' + esc(r[k[0]].einheit) + '</p><div class="bild" data-k="' + k[0] + '"></div><p class="grau lage">' + esc(lage(r[k[0]]) || r[k[0]].ohne || '') + '</p></div>'; }).join('');
+    return '<div class="karte"><div class="oben"><h3>' + k[1] + (k[2] ? ' <small>' + k[2] + '</small>' : '') + '</h3>' + (k[3].length ? '<span class="um" role="group" aria-label="' + k[1] + ' anzeigen">' + k[3].map(function (o) {
+      return '<button data-bw="' + k[0] + ':' + o[0] + '" class="' + (WAHL[k[0]] === o[0] ? 'an' : '') + '" aria-pressed="' + (WAHL[k[0]] === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</span>' : '') +
+      '</div><p class="grau">' + esc(r[k[0]].einheit) + '</p><div class="bild" data-k="' + k[0] + '"></div><p class="grau lage">' + esc(lage(r[k[0]]) || r[k[0]].ohne || '') + '</p></div>'; }).join('');
   BREITE = $('bw').clientWidth; $('bw-schieben').style.display = 'none';
   $('bw-karten').querySelectorAll('.bild').forEach(function (b) {
     var x = r[b.dataset.k], name = KARTEN.filter(function (k) { return k[0] === b.dataset.k; })[0][1];
@@ -161,7 +178,7 @@ function zeichnen() {
     b.onpointerleave = function () { tip.style.display = 'none'; };
   });
   // Tabelle
-  var sp = r.g.p.concat(r.k.p, r.u.p, r.s.p).reduce(function (a, x) { var n = x.x === '12 Mon.' ? 'Heute' : x.x; if (a.indexOf(n) < 0) a.push(n); return a; }, []);
+  var sp = KARTEN.reduce(function (a, k) { return a.concat(r[k[0]].p); }, []).reduce(function (a, x) { var n = x.x === '12 Mon.' ? 'Heute' : x.x; if (a.indexOf(n) < 0) a.push(n); return a; }, []);
   var rang = function (n) { return n === 'Heute' ? 5000 : n.charAt(0) === 'E' ? 6000 + +n.slice(2) : +n; }; sp.sort(function (a, b) { return rang(a) - rang(b); });
   $('bw-tabelle').innerHTML = '<tr><th></th>' + sp.map(function (n) { return '<th>' + esc(n === 'Heute' ? 'Heute / 12 Mon.' : n) + '</th>'; }).join('') + '</tr>' + KARTEN.map(function (k) {
     var x = r[k[0]]; return '<tr><td>' + k[1] + (x.verh ? '' : ' (' + esc(x.einheit) + ')') + '</td>' + sp.map(function (n) { var q = x.p.filter(function (o) { return (o.x === '12 Mon.' ? 'Heute' : o.x) === n; })[0]; return '<td>' + (q ? q.verlust ? 'Verlust' : x.fmt(q.v) : '–') + '</td>'; }).join('') + '</tr>'; }).join('');
