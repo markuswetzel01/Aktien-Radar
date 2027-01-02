@@ -20,6 +20,13 @@ const Kern = (() => {
     return !st || g * p <= st.pausch ? ziel : ein + (g - s * st.pausch) / (1 - s * p);
   };
 
+  // Verkaufen und gleich viele Stücke zurückkaufen: höchster Kaufkurs, bei dem `ziel` Euro nach Steuer und Gebühren übrig bleiben
+  const rueckkauf = (stk, kauf, verkauf, gv, gk, ziel, st) => {
+    const g = stk * (verkauf - kauf) - gv, steuer = Math.max(0, g * (1 - st.tf / 100) - st.pausch) * kest(st.kirche) / 100;
+    const erloes = stk * verkauf - gv - steuer;
+    return { gewinn: g, steuer, erloes, kurs: (erloes - gk - ziel) / stk };
+  };
+
   // ---- Einkommensteuer, Tarif 2026 nach § 32a EStG
   const tarif = zve => {
     const x = Math.floor(Math.max(0, zve));
@@ -168,6 +175,6 @@ const Kern = (() => {
     return { grund, kind, bonus, zul, extra, vorteil, summe: zul + extra };
   };
 
-  return { auf, monat, halb, kest, gewinnsteuer, netto, brutto, tarif, est, soli, einkommen, lohn, selbst, gewerbe, dcf, dcfUmkehr, reihe, ende, sparrate, sparrateNetto, spardauer, auszahlplan, auszahlrate, auszahlkapital, xirr, kapitalwert, kredit, annuitaet, mietenKaufen, vorab, umschichten, avDepot };
+  return { auf, monat, halb, kest, gewinnsteuer, netto, brutto, rueckkauf, tarif, est, soli, einkommen, lohn, selbst, gewerbe, dcf, dcfUmkehr, reihe, ende, sparrate, sparrateNetto, spardauer, auszahlplan, auszahlrate, auszahlkapital, xirr, kapitalwert, kredit, annuitaet, mietenKaufen, vorab, umschichten, avDepot };
 })();
 if (typeof module !== 'undefined') module.exports = Kern;

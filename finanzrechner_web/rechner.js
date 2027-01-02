@@ -5,9 +5,10 @@ const nf = (n, d) => (Object.is(n, -0) || Math.abs(n) < 0.5 / 10 ** d ? 0 : n).t
 const eur = n => nf(n, 0) + '\u00a0€', eur2 = n => nf(n, 2) + '\u00a0€', pz = (n, d = 1) => nf(n, d) + '\u00a0%', x1 = n => nf(n, 1), vz = (n, f) => (n > 0 ? '+' : '') + f(n);
 const mio = n => Math.abs(n) >= 1000 ? nf(n / 1000, 2) + ' Mrd. €' : nf(n, 0) + ' Mio. €';
 const dauer = m => m === null ? 'nicht erreichbar' : m < 12 ? m + ' Monate' : Math.floor(m / 12) + ' Jahre' + (m % 12 ? ' ' + m % 12 + ' Mon.' : '');
-// Feldarten: z = Zahl, s = Auswahl, h = Haken, d = Datum, k = Zwischentitel, l = Liste
+// Feldarten: z = Zahl, s = Auswahl, r = Regler, h = Haken, d = Datum, k = Zwischentitel, l = Liste
 const z = (id, n, w, e = '€', o = {}) => ({ a: 'z', id, n, w, e, ...o });
 const s = (id, n, w, opt, o = {}) => ({ a: 's', id, n, w, opt, ...o });
+const regler = (id, n, w, max, e) => ({ a: 'r', id, n, w, max, e, ganz: 1 });
 const h = (id, n, w) => ({ a: 'h', id, n, w });
 const k = n => ({ a: 'k', n });
 const ART = [['1', 'Bruttolohn'], ['2', 'Gewinn, selbständig'], ['0', 'zu versteuerndes Einkommen']];
@@ -75,6 +76,20 @@ const RECHNER = [
       tab: [{ t: 'So kommt die Steuer zustande', k: ['Schritt', 'Betrag'], z: [['Gewinn und Dividenden', eur2(g + v.div)], ['davon steuerpflichtig', eur2(pfl)], ['nach Verlustverrechnung', eur2(nachV)], ['nach Freibetrag', eur2(best)], ['Steuer', eur2(st)]] }] };
   },
   e: ['25 % Abgeltungsteuer plus 5,5 % Solidaritätszuschlag darauf ergeben 26,375 %. Kirchensteuer senkt die Abgeltungsteuer leicht.', 'Verluste aus Einzelaktien dürfen nur mit Gewinnen aus Einzelaktien verrechnet werden, nicht mit Dividenden. Das prüft der Rechner nicht.', 'Bei mehreren Käufen gelten die zuerst gekauften Stücke als zuerst verkauft. Bereits versteuerte Vorabpauschalen mindern den Gewinn zusätzlich.'] },
+
+{ id: 'verkaufsrechner', n: 'Verkaufsrechner', i: 'Du verkaufst mit Gewinn und willst wieder einsteigen: Bis zu welchem neuen Einkaufspreis lohnt sich das nach Steuer und Gebühren?', w: 'verkaufen zurückkaufen rückkauf wiedereinstieg einkaufspreis depot position steuer gebühr',
+  f: [z('stk', 'Stückzahl', 100, 'Stück', { min: 0.0001 }), z('kk', 'Einkaufspreis', 50, '€', { min: 0.0001 }), z('vk', 'Verkaufspreis', 72, '€', { min: 0.0001, ganz: 1 }), regler('ziel', 'Gewinn, der übrig bleiben soll', 10, 100, '% vom Einsatz'),
+    k('Kosten und Steuer'), z('gv', 'Gebühr Verkauf', 5, '€', { min: 0 }), z('gk', 'Gebühr neuer Kauf', 5, '€', { min: 0 }), FONDS, KIRCHE, z('frei', 'Freibetrag übrig', 0, '€', { min: 0 })],
+  r(v) {
+    const ein = v.stk * v.kk, ziel = ein * v.ziel / 100, st = { tf: v.tf, kirche: v.kirche, pausch: v.frei }, R = vk => K.rueckkauf(v.stk, v.kk, vk, v.gv, v.gk, ziel, st), a = R(v.vk);
+    const ab = n => n < 1 ? nf(Math.floor(n * 1e4 + 1e-6) / 1e4, 4) + ' €' : eur2(Math.floor(n * 100 + 1e-6) / 100), rk = b => b.kurs > 0 ? ab(b.kurs) : 'nicht möglich'; // abgerundet, damit der Gewinn sicher bleibt
+    const alle = v.stk === 1 ? 'das Stück' : `alle ${zeig(v.stk)} Stück`, bleibt = ziel > 0 ? `bleiben dir ${eur2(ziel)} Gewinn nach Steuer und Gebühren` : 'kostet dich der Wechsel nichts';
+    const stufen = [...new Set([v.vk, ...[1.1, 1.2, 1.3, 1.5, 2, 3].map(q => Math.round(v.kk * q * 1e4) / 1e4)])].sort((x, y) => x - y);
+    return { regler: `${nf(v.ziel, 0)} % vom Einsatz: neuer Einkaufspreis ${rk(a)}`, kopf: 'Neuer Einkaufspreis, höchstens', wert: rk(a), satz: a.kurs > 0 ? `Kaufst du ${alle} zu diesem Preis zurück, ${bleibt}. ${a.kurs < v.vk ? `Der Kurs muss dafür nach dem Verkauf um ${pz((1 - a.kurs / v.vk) * 100)} fallen.` : ''}` : 'So viel Gewinn ist bei diesem Verkaufspreis nicht drin. Stell den Regler niedriger.',
+      kach: [['Gewinn vor Steuer', vz(a.gewinn, eur2), vz(a.gewinn / ein * 100, pz) + ' nach Verkaufsgebühr'], ['Steuer', eur2(a.steuer), 'Satz ' + pz(K.kest(v.kirche), 2)], ['Ausgezahlt beim Verkauf', eur2(a.erloes), 'nach Steuer und Gebühr'], ['Ganz ohne Gewinn', rk({ kurs: a.kurs + ziel / v.stk }), 'dafür brauchst du kein zusätzliches Geld']],
+      tab: [{ t: 'Wenn du zu einem anderen Preis verkaufst', k: ['Verkauf', 'Gewinn', 'Neuer Kauf', 'Steuer'], z: stufen.map(p => { const b = R(p), t = [eur2(p), vz((p / v.kk - 1) * 100, pz), rk(b), eur2(b.steuer)]; return p === v.vk ? t.map(q => ({ t: q, hier: 1 })) : t; }) }] };
+  },
+  e: ['Neuer Einkaufspreis = (Verkaufserlös − Gebühren − Steuer − gewünschter Gewinn) ÷ Stückzahl, auf den Cent abgerundet. Zurückgekauft wird dieselbe Stückzahl.', 'Steuer = 26,375 % (25 % Abgeltungsteuer plus 5,5 % Solidaritätszuschlag) auf den Gewinn nach Verkaufsgebühr. Bei Aktien-ETFs sind nur 70 % davon steuerpflichtig.', 'Der Regler bezieht sich auf deinen Einsatz, also Stückzahl × Einkaufspreis. Der Gewinn bleibt als Geld auf dem Konto.', 'Bei mehreren Käufen rechnet die Bank die zuerst gekauften Stücke ab. „Mein Depot“ kennt nur den Durchschnittspreis, die Steuer kann deshalb abweichen.', 'Der neue Einkaufspreis gilt auch für die nächste Steuer: Ein Teil deines Gewinns ist mit dem Verkauf schon versteuert.', 'Bei einer Position aus „Mein Depot“ steht als Verkaufspreis der Kurs aus dem letzten Lauf der App. Trag am besten den aktuellen Kurs ein.', 'Ob der Kurs wirklich so weit fällt, weiß niemand. Keine Anlageberatung.'] },
 
 { id: 'nachkaufen', n: 'Nachkaufen', i: 'Dein Durchschnittskurs über mehrere Käufe und der Anstieg, den du bis zur Gewinnschwelle brauchst.', w: 'durchschnittskurs einstand verbilligen',
   f: [{ a: 'l', id: 'kf', n: 'Käufe', s: [['stk', 'Stück'], ['kurs', 'Kurs €']], w: [{ stk: 50, kurs: 100 }, { stk: 30, kurs: 80 }, { stk: 40, kurs: 65 }] }, z('jetzt', 'Aktueller Kurs', 70, '€', { min: 0.0001, ganz: 1 })],
@@ -295,7 +310,8 @@ const zeig = n => typeof n === 'number' && isFinite(n) ? n.toLocaleString('de-DE
 const kopie = o => JSON.parse(JSON.stringify(o));
 const vorgabe = r => Object.fromEntries(r.f.filter(f => f.id).map(f => [f.id, kopie(f.w)]));
 const werte = r => Z[r.id] = { ...vorgabe(r), ...Z[r.id] };
-const merken = () => { try { localStorage.setItem(KEY, JSON.stringify(Z)); } catch (e) {} };
+const PRIV = ['stk', 'kk', 'vk', '_pos'];   // Depotwerte liegen nur in „Mein Depot“ und werden hier nicht noch einmal gespeichert
+const merken = () => { try { const o = { ...Z }; if (o.verkaufsrechner) { o.verkaufsrechner = { ...o.verkaufsrechner }; PRIV.forEach(i => delete o.verkaufsrechner[i]); } localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} };
 const laden = o => { if (o && typeof o === 'object') for (const r of LISTE) { const a = o[r.id]; if (!a) continue; const v = vorgabe(r); for (const i in v) if (a[i] !== undefined && a[i] !== null && Array.isArray(a[i]) === Array.isArray(v[i])) v[i] = a[i]; if (typeof a._name === 'string') v._name = a._name; Z[r.id] = v; } };
 
 const eingabe = (id, n, w, e, extra = '') => `<label>${esc(n)}<span class="ein"><input id="${id}" value="${esc(w)}" ${extra || 'inputmode="decimal"'}>${e ? `<i>${esc(e)}</i>` : ''}</span></label>`;
@@ -306,11 +322,19 @@ function formular() {
     if (f.a === 'l') { const sp = f.s.map(c => c[2] === 't' ? '1.5fr' : '1fr').join(' ') + ' 40px';
       o += zu() + `<h3>${esc(f.n)}</h3>` + v[f.id].map((r, i) => `<div class="zeile" style="grid-template-columns:${sp}">${f.s.map(c => eingabe(`f-${f.id}-${i}-${c[0]}`, f.s.length > 1 ? c[1] : i + 1 + '. Jahr', c[2] ? r[c[0]] : zeig(r[c[0]]), '', `data-l="${f.id}" data-i="${i}" data-c="${c[0]}" ${c[2] === 'd' ? 'type="date"' : c[2] === 't' ? 'data-t="1"' : 'inputmode="decimal"'}`)).join('')}<button type="button" class="weg" data-weg="${f.id}" data-i="${i}" aria-label="Zeile ${i + 1} entfernen">×</button></div>`).join('') + `<button type="button" data-neu="${f.id}">Zeile hinzufügen</button><p style="margin:0 0 12px"></p>`; continue; }
     o += auf(); const c = f.ganz || f.a === 'h' ? ' class="ganz"' : '', id = 'f-' + f.id;
-    o += `<div${c} data-f="${f.id}">` + (f.a === 's' ? `<label>${esc(f.n)}<select id="${id}">${f.opt.map(p => `<option value="${p[0]}"${String(v[f.id]) === p[0] ? ' selected' : ''}>${esc(p[1])}</option>`).join('')}</select></label>` : f.a === 'h' ? `<label class="ha"><input type="checkbox" id="${id}"${v[f.id] ? ' checked' : ''}>${esc(f.n)}</label>` : f.a === 'd' ? eingabe(id, f.n, v[f.id], '', 'type="date"') : eingabe(id, f.n, zeig(v[f.id]), f.e)) + '</div>';
+    o += `<div${c} data-f="${f.id}">` + (f.a === 's' ? `<label>${esc(f.n)}<select id="${id}">${f.opt.map(p => `<option value="${p[0]}"${String(v[f.id]) === p[0] ? ' selected' : ''}>${esc(p[1])}</option>`).join('')}</select></label>` : f.a === 'h' ? `<label class="ha"><input type="checkbox" id="${id}"${v[f.id] ? ' checked' : ''}>${esc(f.n)}</label>` : f.a === 'r' ? `<label>${esc(f.n)}<span class="regler"><input type="range" id="${id}" min="0" max="${f.max}" step="1" value="${esc(v[f.id])}"><output for="${id}">${esc(v[f.id] + ' ' + f.e)}</output></span></label>` : f.a === 'd' ? eingabe(id, f.n, v[f.id], '', 'type="date"') : eingabe(id, f.n, zeig(v[f.id]), f.e)) + '</div>';
   }
   if (akt.id === 'aktie-bewerten' && Object.keys(AKTIEN).length) o = `<label class="radar">Aktie aus dem Screener<input id="fin-radar" list="fin-dl" placeholder="Name oder Kürzel"></label><datalist id="fin-dl">${Object.entries(AKTIEN).map(([t, a]) => `<option value="${esc(a[0])} (${esc(t)})">`).join('')}</datalist>` + o;
+  if (akt.id === 'verkaufsrechner' && EIN && window.meinDepotPositionen) o = `<label class="radar">Position aus „Mein Depot“<select id="fin-pos"></select></label>` + o;
   $('form').innerHTML = o + zu() + '<div class="fuss"><button type="button" id="fin-kopieren">Ergebnis kopieren</button><button type="button" id="fin-zurueck">Startwerte</button></div>';
+  positionen();
 }
+const POS = () => window.meinDepotPositionen ? window.meinDepotPositionen() : [];
+function positionen() { // Auswahl füllen, auch wenn sich das Depot inzwischen geändert hat
+  const e = $('pos'); if (!e) return; const P = POS(), v = werte(akt); if (!P.some(p => p.t === v._pos)) delete v._pos;
+  e.innerHTML = `<option value="">${P.length ? 'Bitte wählen oder unten selbst eintragen' : 'Noch keine Bestände in „Mein Depot“'}</option>` + P.map(p => `<option value="${esc(p.t)}"${p.t === v._pos ? ' selected' : ''}>${esc(p.n)} (${esc(p.t)})</option>`).join('');
+}
+window.finPositionenNeu = positionen;
 function rechne() {
   const v = werte(akt), w = {}; let E;
   for (const f of akt.f) if (f.wenn) $('form').querySelector(`[data-f="${f.id}"]`).hidden = !f.wenn(v);
@@ -324,6 +348,7 @@ function rechne() {
     E = akt.r(w);
     muss(!/NaN|∞/.test(JSON.stringify([E.wert, E.satz, E.kach])), 'Mit diesen Werten lässt sich kein Ergebnis berechnen.');
   } catch (e) { letzt = null; $('erg').innerHTML = `<p class="fehler">${esc(e.message)}</p>`; return; }
+  if (E.regler) $('form').querySelector('.regler output').textContent = E.regler;
   letzt = E; const offen = $('erg').querySelector('.weg-info')?.open, plan = $('erg').querySelector('.plan')?.open;
   const tabelle = t => `<div class="scroll"><table class="${t.text ? 'text' : ''}"><thead><tr>${t.k.map(a => `<th scope="col">${esc(a)}</th>`).join('')}</tr></thead><tbody>${t.z.map(r => `<tr>${r.map(a => a.t ? `<td class="hier">${esc(a.t)}</td>` : `<td>${esc(a)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   $('erg').innerHTML = `<div class="haupt"><p>${esc(E.kopf)}</p><b>${esc(E.wert)}</b><p class="satz">${esc(E.satz)}</p></div>`
@@ -362,11 +387,13 @@ const gehe = id => { if (EIN) oeffne(id); else if (location.hash === '#' + id) o
 function oeffne(id) { akt = LISTE.find(r => r.id === id) || LISTE[0]; $('titel').textContent = akt.n; intro(); $('erg').innerHTML = ''; navi($('suche').value); formular(); rechne(); }
 
 $('form').addEventListener('submit', e => e.preventDefault());
-$('form').addEventListener('input', e => { if (e.target.id === 'fin-radar') return; const t = e.target, v = werte(akt), zl = a => isFinite(zahl(a)) ? zahl(a) : a.trim();
+$('form').addEventListener('input', e => { if (e.target.id === 'fin-radar' || e.target.id === 'fin-pos') return; const t = e.target, v = werte(akt), zl = a => isFinite(zahl(a)) ? zahl(a) : a.trim();
   if (t.dataset.l) v[t.dataset.l][t.dataset.i][t.dataset.c] = t.dataset.t || t.type === 'date' ? t.value : zl(t.value);
-  else if (t.id.startsWith('f-')) { const f = akt.f.find(a => 'f-' + a.id === t.id); v[f.id] = f.a === 'h' ? t.checked : f.a === 'z' ? zl(t.value) : t.value; }
+  else if (t.id.startsWith('f-')) { const f = akt.f.find(a => 'f-' + a.id === t.id); v[f.id] = f.a === 'h' ? t.checked : f.a === 'r' ? +t.value : f.a === 'z' ? zl(t.value) : t.value; if (f.a === 'r') t.nextElementSibling.textContent = t.value + ' ' + f.e; }
   merken(); rechne(); });
-$('form').addEventListener('change', e => { const t = e.target; if (t.id === 'fin-radar') { const q = t.value.trim(), k = Object.keys(AKTIEN).find(a => q === `${AKTIEN[a][0]} (${a})` || q.toUpperCase() === a); if (k) { uebernimm(k); intro(); formular(); rechne(); } return; } if (t.inputMode === 'decimal' && isFinite(zahl(t.value))) t.value = zeig(zahl(t.value)); });
+$('form').addEventListener('change', e => { const t = e.target;
+  if (t.id === 'fin-pos') { const p = POS().find(a => a.t === t.value), v = werte(akt); delete v._pos; if (p) Object.assign(v, { _pos: p.t, stk: p.anz, kk: +p.kauf.toFixed(4), vk: +p.k.toFixed(4), tf: p.fonds ? '30' : '0' }); merken(); formular(); rechne(); return; }
+  if (t.id === 'fin-radar') { const q = t.value.trim(), k = Object.keys(AKTIEN).find(a => q === `${AKTIEN[a][0]} (${a})` || q.toUpperCase() === a); if (k) { uebernimm(k); intro(); formular(); rechne(); } return; } if (t.inputMode === 'decimal' && isFinite(zahl(t.value))) t.value = zeig(zahl(t.value)); });
 $('form').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const v = werte(akt);
   if (b.dataset.neu) { const f = akt.f.find(a => a.id === b.dataset.neu); v[f.id].push(Object.fromEntries(f.s.map(c => [c[0], c[2] ? '' : 0]))); }
   else if (b.dataset.weg) v[b.dataset.weg].splice(+b.dataset.i, 1);
