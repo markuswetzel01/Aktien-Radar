@@ -36,7 +36,7 @@ def rohdaten(tk, info, h):
     a, alle = z("sharesOutstanding"), z("impliedSharesOutstanding")   # mehrere Aktiengattungen: Börsenwert der ganzen Firma
     d["fa"] = round(alle / a, 4) if a and alle and 1 < alle / a < 20 else 1
     if z("trailingAnnualDividendYield") or z("dividendYield"):
-        d["hist"] = historie(h)
+        d["hist"] = historie(None if h is None or h.empty else h[h.index >= h.index[-1] - pd.DateOffset(years=11)])
     return d
 
 

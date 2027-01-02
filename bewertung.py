@@ -3,7 +3,8 @@
 Reiter „Bewertung“: Gewinn, KGV, Umsatz und KUV je Geschäftsjahr, dazu heutiger Stand und Analystenschätzungen.
 
 abruf() holt die Zahlen bei Yahoo (gespeichert im Fundamentaldaten-Cache, Schlüssel „_bw“), daten() ergänzt den
-Kurs des laufenden Laufs und schreibt bewertung.json. Yahoo liefert die letzten vier Geschäftsjahre.
+Kurs des laufenden Laufs und schreibt bewertung.json. Yahoo liefert die letzten vier Geschäftsjahre,
+ältere Jahre von US-Firmen kommen aus den Pflichtberichten an die SEC (sec.py).
 Fehlende Jahre und Werte bleiben leer, es wird nichts geschätzt oder aufgefüllt.
 Alle Beträge stehen in der Bilanzwährung; Kurse werden mit dem Devisenkurs des jeweiligen Tages umgerechnet.
 """
@@ -15,9 +16,12 @@ from pathlib import Path
 
 import pandas as pd
 
+import sec
+
 ORDNER = Path(__file__).resolve().parent
 DATEI = ORDNER / "bewertung.json"
 KLEIN = {"GBp": ("GBP", 100), "GBX": ("GBP", 100), "ZAc": ("ZAR", 100), "ILA": ("ILS", 100)}
+KURSE_AB = "2007-06-01"         # Beginn der Tageskurse, reicht für die ältesten SEC-Jahre
 FINANZ = "Financial Services"   # Umsatz bei Banken/Versicherern je Quelle anders abgegrenzt
 
 _FX, _FX_SPERRE = {}, threading.Lock()
@@ -48,7 +52,7 @@ def _eur_reihe(w):
     with _FX_SPERRE:
         if w not in _FX:
             import yfinance as yf
-            h = yf.Ticker(f"EUR{w}=X").history(period="11y", interval="1d")
+            h = yf.Ticker(f"EUR{w}=X").history(start=KURSE_AB, interval="1d")
             if h is None or h.empty:
                 raise ValueError(f"kein Devisenkurs für {w}")
             _FX[w] = _ohne_zone(h["Close"]).rolling(5, center=True, min_periods=1).median()
@@ -73,6 +77,70 @@ def _jahr(datum):
     return (pd.Timestamp(datum) - pd.Timedelta(days=10)).year
 
 
+def splits_trennen(h):
+    """Yahoo führt Abspaltungen als krumme „Splits“ (z. B. 1,253). Liefert echte Splits und Abspaltungen getrennt."""
+    if h is None or h.empty or "Stock Splits" not in h:
+        return None, None
+    s = h["Stock Splits"]
+    s = _ohne_zone(s[s > 0])
+
+    def echt(f):
+        f = max(f, 1 / f)
+        return any(abs(f - round(f * q) / q) < 0.0005 for q in (1, 2, 3, 4, 5, 10, 20)) and f > 1.04
+    maske = s.map(echt).astype(bool) if len(s) else s.astype(bool)
+    return s[maske], s[~maske]
+
+
+def ohne_abspaltungen(kurse, abspaltungen):
+    """Kurse wie damals gehandelt (nur um echte Splits bereinigt), passend zum damals berichteten Gewinn."""
+    kurse = kurse.copy()
+    for tag, f in (abspaltungen.items() if abspaltungen is not None else ()):
+        kurse[kurse.index < tag] *= f
+    return kurse
+
+
+def _kurse_zum(kurse, ende):
+    """(Schlusskurs am Ende des Geschäftsjahres, Durchschnitt des Geschäftsjahres)"""
+    if kurse is None or not len(kurse):
+        return None, None
+    zehn = pd.Timedelta(days=10)
+    letzte = kurse[(kurse.index <= ende) & (kurse.index > ende - zehn)]
+    beginn, schnitt = ende - pd.DateOffset(years=1), None
+    if kurse.index[0] <= beginn + zehn and kurse.index[-1] >= ende - zehn:
+        schnitt = float(kurse[(kurse.index > beginn) & (kurse.index <= ende)].mean())
+    return (float(letzte.iloc[-1]) if len(letzte) else None), schnitt
+
+
+def _zeile(ende, eps, gewinn, umsatz, stueck, kurse):
+    k_ende, k_schnitt = _kurse_zum(kurse, ende)
+    return [_jahr(ende), ende.strftime("%Y-%m-%d"), _g(eps), _g(None if gewinn is None else gewinn / 1e6),
+            _g(None if umsatz is None else umsatz / 1e6), _g(umsatz / stueck if umsatz and stueck else None), _g(k_ende), _g(k_schnitt)]
+
+
+def aeltere(ticker, waehrung, bilanz, liste, kurse, splits, faktor):
+    """Zeilen wie jahre() für die Jahre vor Yahoo, mit „sec“ als neuntem Feld, und das Verhältnis aus sec.jahre()."""
+    def reihe(*namen):
+        for n in namen:
+            if n in bilanz.index and bilanz.loc[n].notna().any():
+                return {_jahr(s): float(v) for s, v in bilanz.loc[n].dropna().items()}
+        return {}
+    basis = {"umsatz": {z[0]: z[4] * 1e6 for z in liste if z[4] is not None}, "gewinn": {z[0]: z[3] * 1e6 for z in liste if z[3] is not None},
+             "eps": {z[0]: z[2] for z in liste if z[2] is not None},
+             "stueck": {j: v * faktor for j, v in reihe("Diluted Average Shares").items()}}
+    aus = []
+    gefunden, verhaeltnis = sec.jahre(ticker, waehrung, basis, _jahr, splits)
+    for _, w in sorted(gefunden.items()):
+        eps, gewinn, stueck = w.get("eps"), w.get("gewinn"), w.get("stueck")
+        if stueck and eps and gewinn and not 0.4 < gewinn / stueck / eps < 2.5:
+            stueck = None                           # Einheitenfehler im Bericht (z. B. Stückzahl in Tausend)
+        if stueck is None and gewinn and eps and abs(eps) >= 0.5 and gewinn / eps > 0:
+            stueck = gewinn / eps               # Aktienzahl nur je Gattung gemeldet; ab 0,50 stört die Rundung kaum
+        if eps is None and gewinn is not None and stueck:
+            eps = gewinn / stueck
+        aus.append(_zeile(pd.Timestamp(w["ende"]), eps, gewinn, w.get("umsatz"), stueck, kurse) + ["sec"])
+    return aus, verhaeltnis
+
+
 def jahre(bilanz, kurse, faktor=1):
     """Je Geschäftsjahr [Jahr, Ende, Gewinn je Aktie, Gewinn Mio., Umsatz Mio., Umsatz je Aktie, Kurs Ende, Kurs Ø].
     kurse: Tageskurse in Bilanzwährung (um Aktiensplits bereinigt) oder None. faktor: noch nicht bereinigter Split."""
@@ -93,16 +161,7 @@ def jahre(bilanz, kurse, faktor=1):
         if eps is None and gewinn is not None and stueck:
             eps = gewinn / stueck
         ende = pd.Timestamp(sp).normalize()
-        k_ende = k_schnitt = None
-        if kurse is not None and len(kurse):
-            letzte = kurse[(kurse.index <= ende) & (kurse.index > ende - pd.Timedelta(days=10))]
-            k_ende = float(letzte.iloc[-1]) if len(letzte) else None
-            beginn = ende - pd.DateOffset(years=1)
-            if kurse.index[0] <= beginn + pd.Timedelta(days=10) and kurse.index[-1] >= ende - pd.Timedelta(days=10):
-                k_schnitt = float(kurse[(kurse.index > beginn) & (kurse.index <= ende)].mean())
-        aus.append([_jahr(ende), ende.strftime("%Y-%m-%d"), _g(None if eps is None else eps / faktor),
-                    _g(None if gewinn is None else gewinn / 1e6), _g(None if umsatz is None else umsatz / 1e6),
-                    _g(umsatz / stueck / faktor if umsatz and stueck else None), _g(k_ende), _g(k_schnitt)])
+        aus.append(_zeile(ende, None if eps is None else eps / faktor, gewinn, umsatz, stueck * faktor if stueck else None, kurse))
     return aus
 
 
@@ -110,7 +169,7 @@ def split_faktor(splits, letztes_ende, heute_stueck, bilanz_stueck):
     """Split nach dem letzten Bilanzstichtag: Sind die Zahlen je Aktie bei Yahoo schon angepasst? Sonst der Faktor."""
     if splits is None or not len(splits) or not heute_stueck or not bilanz_stueck:
         return 1
-    f = float(_ohne_zone(splits)[lambda s: s.index > pd.Timestamp(letztes_ende)].prod() or 1)
+    f = float(splits[lambda s: s.index > pd.Timestamp(letztes_ende)].prod() or 1)
     if 0.8 < f < 1.25:
         return 1
     ist = math.log(heute_stueck / bilanz_stueck)
@@ -134,18 +193,21 @@ def _schaetzung(tk, art, feld):
 
 def luecke(d, info):
     """Abruf war gestört: keine Zahlen zu den letzten 12 Monaten, oder erwartetes KGV vorhanden, aber keine Schätzungen."""
-    return d["t"][0] is None and d["t"][1] is None or not d["s"] and _z(info.get("forwardPE")) is not None
+    return d.get("sf") or d["t"][0] is None and d["t"][1] is None or not d["s"] and _z(info.get("forwardPE")) is not None
 
 
-def abruf(tk, info, h, streng=False):
-    """h: Tageskurse (nicht um Dividenden, aber um Splits bereinigt) aus tk.history(auto_adjust=False).
+def abruf(ticker, tk, info, h, streng=False):
+    """h: Tageskurse ab KURSE_AB (nicht um Dividenden, aber um Splits bereinigt) aus tk.history(auto_adjust=False).
     streng: bei Lücken durch einen gestörten Abruf abbrechen, statt sie wegzulassen."""
     bilanz = tk.income_stmt
     fw, hw = info.get("financialCurrency"), info.get("currency")
     if bilanz is None or bilanz.empty or not fw:
+        if streng:
+            raise ValueError("keine Geschäftszahlen")
         return None
+    splits, abspaltungen = splits_trennen(h)
     try:
-        kurse = umrechnen(_ohne_zone(h["Close"]), hw, fw) if h is not None and not h.empty else None
+        kurse = umrechnen(ohne_abspaltungen(_ohne_zone(h["Close"]), abspaltungen), hw, fw) if h is not None and not h.empty else None
     except ValueError:
         kurse = None
     stueck = _z(info.get("impliedSharesOutstanding")) or _z(info.get("sharesOutstanding"))
@@ -153,14 +215,27 @@ def abruf(tk, info, h, streng=False):
     if "Diluted Average Shares" in bilanz.index:
         reihe = bilanz.loc["Diluted Average Shares"].dropna().sort_index()
         b_stueck = float(reihe.iloc[-1]) if len(reihe) else None
-    splits = h["Stock Splits"][h["Stock Splits"] > 0] if h is not None and "Stock Splits" in h else None
-    liste = jahre(bilanz, kurse, split_faktor(splits, max(bilanz.columns), stueck, b_stueck))
+    f = split_faktor(splits, max(bilanz.columns), stueck, b_stueck)
+    liste = jahre(bilanz, kurse, f)
     if not liste:
         return None
     # Stückzahl der Bilanz passt nicht zur gehandelten Aktie (z. B. Hinterlegungsscheine): keine Werte je Aktie
-    f = split_faktor(splits, max(bilanz.columns), stueck, b_stueck)
     verhaeltnis = stueck / (b_stueck * f) if stueck and b_stueck else None
     passt = verhaeltnis is None or 0.6 < verhaeltnis < 1.67
+    sec_fehlt = False
+    if "." not in ticker:                           # US-Börse
+        try:
+            alt, verhaeltnis = aeltere(ticker, fw, bilanz, liste, kurse, splits, f)
+        except Exception:
+            if streng:
+                raise
+            alt, verhaeltnis, sec_fehlt = [], None, True    # Yahoo-Jahre trotzdem zeigen, nächster Lauf holt den Rest
+        liste = alt + liste
+        # Split und Abspaltung am selben Tag: Yahoo nennt nur das Produkt, Kurs und Gewinn je Aktie passen nicht zusammen
+        neu = abspaltungen is not None and (abspaltungen.index > max(bilanz.columns)).any()
+        if neu and verhaeltnis and not 0.8 < verhaeltnis < 1.25:
+            for z in liste:
+                z[6] = z[7] = None
     finanz = info.get("sector") == FINANZ
     gewinn, umsatz = _z(info.get("netIncomeToCommon")), _z(info.get("totalRevenue"))
     eps = _z(info.get("trailingEps"))               # steht in der Handelswährung
@@ -189,6 +264,8 @@ def abruf(tk, info, h, streng=False):
                                        _g(umsatz / 1e6 if umsatz else None), _g(umsatz / stueck if umsatz and stueck else None)],
             "s": sch, "a": _g(stueck / 1e6) if stueck else None, "p": int(passt), "b": int(finanz),
             "d": datetime.now().strftime("%Y-%m-%d")}
+    if sec_fehlt:
+        d["sf"] = 1
     if streng and luecke(d, info):
         raise ValueError("Schätzungen oder letzte 12 Monate fehlen")
     return d

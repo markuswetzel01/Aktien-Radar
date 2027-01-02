@@ -53,7 +53,7 @@ def _abruf(ticker):
             d["Aktien_Anzahl"] = info.get("sharesOutstanding") or info.get("impliedSharesOutstanding")
             d["Sektor"] = info.get("sector") or ""
             try:
-                h = tk.history(period="11y", interval="1d", auto_adjust=False)
+                h = tk.history(start=bewertung.KURSE_AB, interval="1d", auto_adjust=False)
             except Exception:
                 h = None
             try:                                # Zusatzdaten fürs Ranking; dürfen den Screener nicht stören
@@ -63,8 +63,8 @@ def _abruf(ticker):
             d["_bw"] = None                     # Geschäftsjahre für den Reiter „Bewertung“
             for versuch_bw in (0, 1):           # zweiter Versuch nimmt auch Zahlen ohne Schätzungen
                 try:
-                    d["_bw"] = bewertung.abruf(yf.Ticker(ticker) if versuch_bw else tk, info, h, streng=not versuch_bw)
-                    if versuch_bw and not (d["_bw"] and bewertung.luecke(d["_bw"], info)):
+                    d["_bw"] = bewertung.abruf(ticker, yf.Ticker(ticker) if versuch_bw else tk, info, h, streng=not versuch_bw)
+                    if versuch_bw and d["_bw"] and not bewertung.luecke(d["_bw"], info):
                         d.pop("_bw_fehler", None)
                     break
                 except Exception as e:
@@ -103,7 +103,9 @@ def fundamentaldaten(tickers):
             for t, d in pool.map(_abruf, neu):
                 if d:
                     if d.get("_bw_fehler"):   # Abruf gescheitert: letzte bekannte Geschäftsjahre behalten
-                        d["_bw"] = d.get("_bw") or (cache.get(t) or {}).get("_bw")
+                        alt = (cache.get(t) or {}).get("_bw")
+                        if alt and len(alt["y"]) > len((d.get("_bw") or {"y": []})["y"]):
+                            d["_bw"] = alt
                     cache[t] = d
                     ok += 1
         print(f"Fundamentaldaten: {ok} geladen, {len(neu) - ok} nicht verfügbar (alter Stand bleibt, falls vorhanden).")
