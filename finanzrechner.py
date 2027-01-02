@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Super-Finanzrechner: 22 Rechner für Aktien, ETFs, Rendite, Kredit, Immobilien, Steuer und Betrieb.
+Super-Finanzrechner: 23 Rechner für Aktien, ETFs, Rendite, Kredit, Immobilien, Steuer und Betrieb.
 Ansparen und Auszahlen bleibt im Reiter „Rechner“ (rechner.py). Die Seite liegt in finanzrechner_web/:
 kern.js (Formeln), rechner.js (Felder und Oberfläche), stil.css, teil.html.
 Läuft komplett im Browser; Eingaben bleiben auf dem Gerät (localStorage, sfr_v1).

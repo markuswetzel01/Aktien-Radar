@@ -227,6 +227,7 @@ function zeigen() {
   }).join('') || '<tr><td colspan="8" class="l hinweis">Noch nichts eingetragen.</td></tr>';
   el('pos').querySelectorAll('button').forEach(function (b) { b.onclick = function () { aendern(+b.dataset.i); }; });
   if (window.startNeu) startNeu();
+  if (window.finPositionenNeu) finPositionenNeu();
   el('info').innerHTML = (GEHT ? (Y.an ? 'Deine Bestände liegen in diesem Browser und in deinem privaten Repository.' : 'Deine Bestände liegen nur in diesem Browser, nicht auf GitHub.') : '<b class="minus">Dieser Browser speichert nichts. Bitte unten einen Sicherungstext erzeugen.</b>') +
     ' Kurse vom ' + esc(STAND) + ', sie ändern sich erst mit dem nächsten Radar-Lauf (montags), nicht im Tagesverlauf. Reserve und Cash zählen beim Rückgang nicht mit. Keine Anlageberatung.';
 }
@@ -283,6 +284,9 @@ function los() {
   var vor = Z.iso; if (Z.pos.length) { kurseHolen(); sichern(Z.iso !== vor ? 'kurs' : 'lokal'); } zeigen(); abgleich();
 }
 window.meinDepotZeigen = zeigen;
+window.meinDepotPositionen = function () {   // für den Verkaufsrechner, bleibt im Browser
+  return Z.pos.map(function (p) { return { t: p.t, n: p.n, anz: p.anz, kauf: p.kauf, k: p.k, fonds: !!K()[p.t] && K()[p.t].t === 'ETF' }; });
+};
 window.meinDepotStatus = function () {   // für die Startseite, bewusst ohne Beträge
   if (!Z.pos.length) return null;
   var dd = Math.max(0, (1 - Z.idx / Z.hoch) * 100), s = STUFEN[stufe(dd)];

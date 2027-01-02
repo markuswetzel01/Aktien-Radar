@@ -81,9 +81,9 @@ Startwerte sind neutrale Beispiele; eigene Eingaben bleiben nur im Browser, „E
 
 ## Finanzrechner
 
-Reiter „Finanzrechner“ (`finanzrechner.py`, Seite in `finanzrechner_web/`): 22 Rechner für Aktien, ETFs, Rendite, Kredit,
+Reiter „Finanzrechner“ (`finanzrechner.py`, Seite in `finanzrechner_web/`): 23 Rechner für Aktien, ETFs, Rendite, Kredit,
 Immobilien, Steuer und Betrieb. „+“ → „Aktie bewerten“ in den Screenern übernimmt Kurs und Firmenzahlen aus dem letzten Lauf;
-fehlende Werte bleiben leer, eine fehlende Dividende zählt als 0. Jedes Jahr prüfen: Basiszins (`vorabpauschale` in `rechner.js`), Einkommensteuertarif und
+fehlende Werte bleiben leer, eine fehlende Dividende zählt als 0. Der „Verkaufsrechner“ holt Stückzahl, Einkaufspreis und Kurs aus „Mein Depot“ (`meinDepotPositionen`), rein im Browser. Jedes Jahr prüfen: Basiszins (`vorabpauschale` in `rechner.js`), Einkommensteuertarif und
 Soli-Freigrenze (`tarif` und `soli` in `kern.js`), Beitragssätze, Beitragsbemessungsgrenzen und Pauschalen (`SV` in `kern.js`).
 
 ## Musterdepots

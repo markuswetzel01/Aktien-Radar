@@ -75,6 +75,7 @@
 @media(max-width:700px){#fin .teil{grid-template-columns:minmax(0,1fr)}#fin main h2{font-size:26px}#fin .bal{grid-template-columns:minmax(0,1fr) auto}#fin .bal .bahn{grid-row:2;grid-column:1/-1}#fin table{font-size:13.5px}#fin th,#fin td{padding:7px 6px}}
 #fin #fin-suche,#fin .radar input{width:100%;min-height:44px;padding:8px 12px;border:1px solid #93a7b6;border-radius:9px;background:#fff;font-size:16px;margin:0 0 14px}
 #fin .radar input{margin:4px 0 0}
+#fin .regler{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;min-height:44px}#fin .regler input{flex:1;min-width:180px;height:32px;accent-color:var(--petrol)}#fin .regler output{font-weight:600;color:var(--text);flex-basis:100%}
 #fin .radar{margin-bottom:16px}
 #fin [hidden]{display:none}
 section>#fin{padding:0;max-width:none}
