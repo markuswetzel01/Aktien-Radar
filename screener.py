@@ -124,6 +124,38 @@ def fundamentaldaten(tickers):
     return pd.DataFrame(zeilen)
 
 
+def fremde_bilanz(df, roh, fx, waehrung_von):
+    """Aktien, deren Bilanz in einer anderen Währung steht als der Kurs (z. B. TSM: Kurs in USD, Bilanz in TWD).
+    Yahoo teilt dort ohne Umrechnung. KUV: über den Devisenkurs richtiggestellt. KBV und Dividendenrendite: nur ersetzt,
+    wenn sie klar von der Nachrechnung abweichen (Börsenwert / Eigenkapital, Zahlungen der letzten 12 Monate).
+    Lässt sich der Wert nicht nachrechnen, bleibt er nur in London stehen (dort rechnet Yahoo um). fx: Einheiten je 1 EUR."""
+    def zahl(v):
+        return float(v) if isinstance(v, (int, float)) and not pd.isna(v) else None
+    def pruefen(alt, neu, london):
+        if alt is None or not alt:
+            return alt
+        if neu is None:
+            return alt if london else None
+        return alt if 1 / 1.6 < alt / neu < 1.6 else round(neu, 2)
+    n = 0
+    for i, z in df.iterrows():
+        t, rk = z["Ticker"], roh.get(z["Ticker"]) or {}
+        hw = {"GBp": "GBP", "ZAc": "ZAR"}.get(waehrung_von(t), waehrung_von(t))
+        fw, london = rk.get("fw"), t.endswith(".L")
+        if not fw or not hw or fw == hw:
+            continue
+        n += 1
+        kuv, mk, de, schuld = (zahl(v) for v in (z.get("KUV"), z.get("Marktkap_Mrd_EUR"), z.get("Verschuldung"), rk.get("schuld")))
+        bekannt = fx.get(fw) and fx.get(hw)
+        df.at[i, "KUV"] = round(kuv * fx[fw] / fx[hw], 2) if kuv and bekannt else None
+        eigen = schuld / (de / 100) if schuld and de and de > 0 else None
+        df.at[i, "KBV"] = pruefen(zahl(z.get("KBV")), mk * 1e9 * (rk.get("fa") or 1) * fx[fw] / eigen if mk and eigen and fx.get(fw) else None, london)
+        ttm = (rk.get("hist") or {}).get("ttm")
+        df.at[i, "Div_Rendite"] = pruefen(zahl(z.get("Div_Rendite")), ttm if ttm and 0.05 < ttm < 20 else None, london)
+    print(f"Bilanz in anderer Währung als der Kurs: {n} Aktien, KUV, KBV und Dividendenrendite geprüft.")
+    return df
+
+
 def ranking_rohdaten():
     """Zusatzdaten fürs Ranking aus dem Cache: Ticker -> Dict."""
     try:

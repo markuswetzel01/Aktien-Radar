@@ -22,6 +22,7 @@ sowie die eigene `tickers.csv`.
 - Vorlagen für alle Geräte: `screener_parameter.json` (wird beim nächsten Lauf übernommen).
 - Indizes an- oder abschalten: `INDIZES_LADEN` in `aktien_radar.py`.
 - Fundamentaldaten (Yahoo) werden 7 Tage zwischengespeichert; der erste Lauf dauert länger.
+- Steht die Bilanz in einer anderen Währung als der Kurs (z. B. TSM, ASML in den USA), rechnet Yahoo KBV, KUV und Dividendenrendite teils falsch; `fremde_bilanz()` in `screener.py` stellt das richtig.
 
 ## Werte hinzufügen (WKN oder ISIN)
 
