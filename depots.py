@@ -149,7 +149,7 @@ DEPOT_TEIL = r"""
 <div id="md">
 <h2 id="musterdepots">Musterdepots</h2>
 <p class="hinweis">Zum Testen von Strategien ohne echtes Geld. Kaufen über „+“ in den Screenern; Kurse aus dem letzten
-Lauf (Stand siehe unten), keine Echtzeitkurse.</p>
+Lauf (Stand siehe unten), keine Echtzeitkurse. Klick auf einen Namen öffnet die Analyse-Seite (oben rechts wählbar).</p>
 <div class="leiste" id="md-sync" style="padding:6px 8px;border-radius:6px"></div>
 <div class="leiste">Depot: <select id="md-wahl"></select>
 <button id="md-umbenennen">Umbenennen</button>
@@ -348,6 +348,9 @@ window.radarPlus = function (ticker, knopf) {
 };
 
 // ---------- Anzeige ----------
+function name(p) {   // Name als Link zur oben rechts gewählten Analyse-Seite
+  return '<a href="' + esc(radarLink(p.t)) + '" target="_blank" rel="noopener" title="Analyse öffnen">' + esc(p.n) + '</a>';
+}
 function zeigen() {
   var d = Z.depots[Z.aktiv] || Z.depots[0], b = bewerten(d);
   el('wahl').innerHTML = Z.depots.map(function (x, i) { return '<option value="' + i + '"' + (i === Z.aktiv ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('');
@@ -363,7 +366,7 @@ function zeigen() {
   var h = '';
   d.pos.map(function (p, j) { return [p, j]; }).sort(function (a, c) { return c[0].anz * kurs(c[0]) - a[0].anz * kurs(a[0]); }).forEach(function (pj) {
     var p = pj[0], j = pj[1], k = kurs(p), w = p.anz * k;
-    h += '<tr><td class="l">' + esc(p.n) + ' <span class="hinweis">' + esc(p.t) + (p.alt ? ' · kein aktueller Kurs' : '') + '</span></td>' +
+    h += '<tr><td class="l">' + name(p) + ' <span class="hinweis">' + esc(p.t) + (p.alt ? ' · kein aktueller Kurs' : '') + '</span></td>' +
          '<td>' + pr(p.anz, p.anz % 1 ? 3 : 0) + '</td><td>' + pr(p.kauf, 2) + '</td><td>' + esc(p.datum) + '</td><td>' + pr(k, 2) + '</td>' +
          '<td>' + pr(w) + '</td><td>' + geld((k - p.kauf) * p.anz) + '</td><td>' + proz((k / p.kauf - 1) * 100) + '</td>' +
          '<td>' + pr(b.gesamt ? w / b.gesamt * 100 : 0, 1) + ' %</td><td><button data-j="' + j + '">Verkaufen</button></td></tr>';
@@ -371,7 +374,7 @@ function zeigen() {
   el('pos').innerHTML = h || '<tr><td class="l hinweis" colspan="10">Noch leer – im Aktien- oder ETF-Screener „+“ antippen und dieses Depot wählen.</td></tr>';
   el('pos').querySelectorAll('button[data-j]').forEach(function (bt) { bt.onclick = function () { verkaufen(+bt.dataset.j); }; });
   el('verk').innerHTML = d.verk.slice().reverse().map(function (v) {
-    return '<tr><td class="l">' + esc(v.n) + '</td><td>' + pr(v.anz, v.anz % 1 ? 3 : 0) + '</td><td>' + pr(v.kauf, 2) + '</td><td>' + pr(v.verkauf, 2) +
+    return '<tr><td class="l">' + name(v) + '</td><td>' + pr(v.anz, v.anz % 1 ? 3 : 0) + '</td><td>' + pr(v.kauf, 2) + '</td><td>' + pr(v.verkauf, 2) +
            '</td><td>' + esc(v.datum) + '</td><td>' + geld((v.verkauf - v.kauf) * v.anz) + '</td></tr>';
   }).join('') || '<tr><td class="l hinweis" colspan="6">Keine Verkäufe.</td></tr>';
   el('vergleich').innerHTML = Z.depots.map(function (x, i) {
